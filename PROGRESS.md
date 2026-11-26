@@ -1,5 +1,15 @@
 # Progress
 
+## Current milestone: M6 — proposal only; M5 complete (owner, 2026-11-26)
+
+The owner closed M5 after the independent gate re-check found no blocker and all three re-check findings were repaired. The complete Catalog exit walk covers 28 Steps, 132 Options, 528 Mockup audits and 28 Studio audits with no serious or critical axe violation. This closure supersedes the historical “M5 remains open” records below; those records are retained unchanged.
+
+- Verified M5 code: `97dfa5e`, [PR #16 CI run](https://github.com/CatCorner22/Devin_Frontend/actions/runs/45742069019): 30 passed, none failed, pending, skipped or cancelled. Raw Actions metadata confirms all 27 browser files and the dependency audit completed. Local checks on the same code: 2,384 unit tests and 727 browser tests passed.
+- **Still open for the owner's trial:** the person-only floors and manual visual inspection of the explanatory surfaces. Automation does not settle those checks. They remain explicit, like M3's unconfirmed private-page pictures and M4's owner trial; this closure does not close M3's open part or M4.
+- **Single-CPU starvation limit:** the deliberately constrained diagnostic timed out five other aggregate unit sweeps. The two reported slow tests were repaired and passed under the same contention; the full check passed with normal CPU scheduling while a complete catalog browser walk ran. The remaining starvation limit is accepted openly, not a claim of arbitrary-load robustness.
+- Merged base `devin/1795628358-m5-exit-test` without rewriting history. Only `PROGRESS.md` required manual conflict resolution; both branches' records remain. No production code or tests changed from `97dfa5e`.
+- M6 is now current, but no M6 code is authorized or started in this round. The export design proposal is for owner review before implementation. Devin Review on `97dfa5e` has finished; the new push also observes the owner's hold for any relayed findings.
+
 ## PR #16 combined review round: local verification (2026-11-26)
 
 - Separate fixes: landscape Brief picture (`879f913`), anchored viewing help (`e3ca42f`), bounded unit matrix cases (`0b32773`), verbatim project names (`1ccee25`), and Summary sample wording (`05b208c`). Each reported behavior reproduced before repair; each has regression coverage. D81 now names Devin Review on every PR and links its 14 findings on PR #14, including a concrete reset example.
@@ -40,6 +50,15 @@
 - Reproduced on the reviewed head `15a48d0`: the live picture measured zero pixels high at 640×360 with touch. Mobile Brief sizing now reserves at least eight rem for the picture rather than allocating the whole pane a viewport fraction; short screens use normal scrolling instead of a sticky obstruction. Browser regression checks live owner text and visible picture geometry.
 - `npm run check`: 26 files/1,352 tests, 23.73s, exit 0. Affected browser files: 5 files/149 tests, 332.43s, exit 0. Screenshot: `/home/ubuntu/m5-brief-landscape-after.png`. M5 remains open.
 
+
+## CI repair (2026-11-26; M5 remains open)
+
+- The former sequential 25-minute job cancelled; it did not complete the browser suite or dependency audit. The integration called this skipped, which was not a pass.
+- Quality checks now run the dependency audit before a complete, recursively discovered browser-file matrix. All files still run; each job keeps the 25-minute limit, and the required aggregate check fails on any quality or shard failure. Skin floor cases are split across four page/theme files without dropping cases.
+- The fixed-floor/profile unit check now runs per design with full-visit and repair-count guards; its original five-second limit and assertions remain.
+- Carried the PR #14 fixes into this branch. The Catalog walk also runs 112 single-Step/single-page-theme cases under the existing 90-second limit, with exact guards for all 528 Mockup and 28 Studio audits.
+- Local `npm run check`: exit 0; 19 files, 1,343 tests, unit phase 25.43s. PR #14's corresponding local check passes 18 files/1,341 tests in 24.93s.
+- Merged the updated PR #14 base without rewriting history. The conflict was only this progress entry; code and verification inputs are unchanged. Final GitHub check states on the merged head are reported in the CI-loop handoff, not assumed from local checks.
 
 A fresh session reads this file to learn where the project stands. Update it after every unit of work.
 
@@ -217,7 +236,7 @@ A fresh session reads this file to learn where the project stands. Update it aft
 
 **What the next session should do first.** CI runs 92 and 93 passed on 2026-11-14 (commits `a6c82ee` and `3908189`), so the main line is green. Read "Next" and "Waiting on the owner" below. If the owner has sent the ten trial answers, turn each named problem into a row in `redteam/FINDINGS.md` and repair the serious ones; M4 then closes on the owner's word and M5 starts with the Brief (the owner's own words in every preview).
 
-## Current work: M5 unit 5 (Skin changes); M4 (Step screen) stays open under D63.
+## Current work: M6 export design proposal; M4 (Step screen) stays open under D63.
 
 **Why M4 is not complete.** Its exit test has three parts: the owner uses the Studio on the private page; a keyboard-only pass; the owner picks the Studio's own look. The keyboard pass runs as an automated test. The owner's trial has not happened; `docs/trial-guide.md` walks the owner through it in about 25 minutes and asks ten questions. The three major ease-of-use findings that stood in the way were repaired on 2026-11-14 (U2-06 and U3-05 fixed; U2-08 fixed in part, with the rest stated on screen in words). Overlays and research rules belong to M5 in the plan; the owner asked for them early (decision D52), and they were built before M4's exit test.
 
@@ -230,6 +249,8 @@ A fresh session reads this file to learn where the project stands. Update it aft
 | M2 | Met: 190 unit tests (2026-11-14); the core imports no React and no browser API. |
 | M3 | Exit test met in CI since 2026-11-13 (pixel-difference tests, stored-picture gate). One part still open: nobody has confirmed that the private page shows the embedded pictures. |
 | M4 | In progress. |
+| M5 | Complete by owner acceptance, 2026-11-26: gate re-check has no blocker, all raised findings repaired, Catalog exit test and full CI pass. Person-only floors, explanatory-surface visual inspection and the single-CPU starvation limit remain open as stated above. |
+| M6 | Current: design proposal awaiting owner review; no implementation started. |
 
 ## What exists
 
