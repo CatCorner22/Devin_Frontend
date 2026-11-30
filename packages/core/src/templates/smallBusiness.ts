@@ -143,8 +143,16 @@ export interface MockupInput {
 }
 
 /** Escape text for safe insertion into HTML. Content is always data, never markup. */
+/**
+ * A character that draws nothing: direction marks, zero-width characters, Unicode tags, variation selectors and other
+ * format characters. A page writes each as a numbered reference, so the browser shows the same text while the file itself
+ * shows a reader (a person or a model) that the character is there.
+ */
+export const INVISIBLE = /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Co}\p{Cn}]/u;
+
 export function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+    .replace(new RegExp(INVISIBLE.source, 'gu'), (char) => `&#x${char.codePointAt(0)!.toString(16).toUpperCase()};`);
 }
 
 function isolatedText(text: string): string {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MOCKUP_CSP } from '../templates/smallBusiness.js';
+import { INVISIBLE, MOCKUP_CSP } from '../templates/smallBusiness.js';
 
 /**
  * Structural checks of the generated files. Each returns plain-language problems; an empty list means "nothing found by
@@ -16,6 +16,7 @@ export function htmlProblems(text: string): string[] {
   const problems = new Set<string>();
   if (!text.startsWith('<!doctype html>\n<html lang="en">')) problems.add('The page must start with its fixed doctype and html element.');
   if (text.includes('<!--')) problems.add('The page must hold no comment.');
+  if (INVISIBLE.test(text)) problems.add('The page must write every invisible character as a numbered reference.');
   // Everything between <style> and </style> is CSS; take it out before reading tags.
   const styles = [...text.matchAll(/<style>([\s\S]*?)<\/style>/g)];
   if (styles.length !== 1) problems.add('The page must hold exactly one style element.');
@@ -114,6 +115,7 @@ export function designProblems(text: string, css: Readonly<Record<string, string
   if (solidFill !== (design.colors['button-background'] !== undefined) || backgroundColor !== (solidFill ? '{colors.button-background}' : undefined)) problems.push('DESIGN.md button backgroundColor must be {colors.button-background} exactly when --btn-bg is one solid color.');
   const body = text.slice(front[0].length);
   if (body.includes('<!--')) problems.push('DESIGN.md must hold no comment.');
+  if (INVISIBLE.test(text)) problems.push('DESIGN.md must write every invisible character as an escape.');
   const found = headings(body, '##');
   if (!found || JSON.stringify(found) !== JSON.stringify(DESIGN_SECTIONS)) problems.push('DESIGN.md sections are missing, duplicated or out of order, or a fence is unclosed.');
   return problems;
@@ -126,6 +128,7 @@ export function prescriptionProblems(text: string): string[] {
   const problems: string[] = [];
   if (!text.startsWith('# Prescription\n')) problems.push('PRESCRIPTION.md must start with its title.');
   if (text.includes('<!--')) problems.push('PRESCRIPTION.md must hold no comment.');
+  if (INVISIBLE.test(text)) problems.push('PRESCRIPTION.md must write every invisible character as an escape.');
   const found = headings(text, '##');
   if (!found || JSON.stringify(found) !== JSON.stringify(PRESCRIPTION_SECTIONS)) problems.push('PRESCRIPTION.md sections are missing, duplicated or out of order, or a fence is unclosed.');
   const blocks = [...text.matchAll(/^```json\n([\s\S]*?)\n```$/gm)];

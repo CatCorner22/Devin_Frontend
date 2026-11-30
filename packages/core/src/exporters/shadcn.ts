@@ -1,6 +1,8 @@
 import type { ExportModel } from './types.js';
 
-export const SHADCN_ROLES = { background: '--bg', foreground: '--text', card: '--card-surface', 'card-foreground': '--text', popover: '--surface', 'popover-foreground': '--text', primary: '--action', 'primary-foreground': '--on-action', secondary: '--surface-2', 'secondary-foreground': '--text', muted: '--surface-2', 'muted-foreground': '--text-muted', accent: '--accent-soft', 'accent-foreground': '--accent-text', border: '--border-strong', input: '--border-strong', ring: '--focus' } as const;
+// shadcn's accent is the hover and selected surface behind ordinary text, not the brand color. The tinted surface with
+// reading text is a pair the floors already hold at 4.5 to 1, which the accent tint with accent text is not (Review 3).
+export const SHADCN_ROLES = { background: '--bg', foreground: '--text', card: '--card-surface', 'card-foreground': '--text', popover: '--surface', 'popover-foreground': '--text', primary: '--action', 'primary-foreground': '--on-action', secondary: '--surface-2', 'secondary-foreground': '--text', muted: '--surface-2', 'muted-foreground': '--text-muted', accent: '--surface-2', 'accent-foreground': '--text', border: '--border-strong', input: '--border-strong', ring: '--focus' } as const;
 export type ShadcnTheme = { $schema: string; name: string; type: 'registry:theme'; cssVars: { theme: Record<string, string>; light?: Record<string, string>; dark?: Record<string, string> } };
 
 export function toShadcnTheme(model: ExportModel): ShadcnTheme {
