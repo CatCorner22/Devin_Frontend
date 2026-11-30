@@ -113,6 +113,8 @@ Each entry records a decision that shapes the project, or a departure from `PLAN
 
 ## Package checks (hard rule 7; see D27)
 
+| D84 | 2026-11-30 | **Eight Prescription files; per-file downloads, no ZIP.** Export `contact.html` alongside `mockup.html`. | Owner approves `docs/reference/m6-export-proposal.md` as written and settles both questions. | Reversible delivery choices. Implement M6 in the five approved units; keep M6 open for gate reviewers. |
+
 Facts read from the npm registry on 2026-11-13 with `npm view`. "Published" is the publication date of the pinned version. "Newest" is the newest release on that date; a newer release than the pin is younger than the waiting period, or is excluded by a decision. "Maintainers" is the number of npm accounts that can publish the package. The 13 font packages come from one project (Fontsource); each has its own row.
 
 | Package | Pinned | Use | License | Published | Newest on the check date | Maintainers | Source repository |

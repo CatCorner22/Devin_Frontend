@@ -1,0 +1,8 @@
+import type { ExportModel } from './types.js';
+
+export const SHADCN_ROLES = { background: '--bg', foreground: '--text', card: '--card-surface', 'card-foreground': '--text', popover: '--surface', 'popover-foreground': '--text', primary: '--action', 'primary-foreground': '--on-action', secondary: '--surface-2', 'secondary-foreground': '--text', muted: '--surface-2', 'muted-foreground': '--text-muted', accent: '--accent-soft', 'accent-foreground': '--accent-text', border: '--border-strong', input: '--border-strong', ring: '--focus' } as const;
+export type ShadcnTheme = { $schema: string; name: string; type: 'registry:theme'; cssVars: { theme: Record<string, string>; light?: Record<string, string>; dark?: Record<string, string> } };
+
+export function toShadcnTheme(model: ExportModel): ShadcnTheme {
+  return { $schema: 'https://ui.shadcn.com/schema/registry-item.json', name: 'refraction-prescription', type: 'registry:theme', cssVars: { theme: { radius: model.tokens.css['--radius-control']!, 'font-sans': model.tokens.css['--font-body']! }, [model.params.theme]: Object.fromEntries(Object.entries(SHADCN_ROLES).map(([role, token]) => [role, model.tokens.css[token]!])) } };
+}

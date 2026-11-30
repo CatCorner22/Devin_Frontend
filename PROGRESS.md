@@ -1,5 +1,9 @@
 # Progress
 
+## M6 unit 1 — pure Prescription exporter (2026-11-30)
+
+Implemented the approved eight-file bundle in `packages/core/src/exporters/`: immutable model construction, per-file renderers, reversible owner-data fencing, exact CSS/DTCG extension preservation, selected-mode shadcn roles, embedded trusted font assets and cross-file validation. D84 records Contact plus per-file delivery, reversible. No browser API or React enters core. Basic normal, blank, malformed-project, missing-font and hostile-text tests pass. `npm run check`: 27 files, 2,386 tests, exit 0 (41.49s unit phase). M6 remains open; snapshots, independent validators, Studio delivery and the gate are still pending.
+
 ## Owner continuation instruction (2026-11-30)
 
 D83 now records “Please build all milestones without stopping”: close M5, then M6, M7, M8 tooling and M9–M12. The M4 trial and M8 judgment remain owner-only, alongside the other explicitly open checks below. PR #9 was merged on 2026-11-30 (`4df6ebf`). This round finishes the PR #16 repair and CI, then reports the existing M6 proposal for lead review and the forthcoming build brief; no M6 implementation has started.
