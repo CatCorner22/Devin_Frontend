@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import { createProject, exportPrescription, validateBundle, type ExportPath, type PrescriptionBundle } from '../src/index.js';
+import { DIRECTIONS, MOCKUP_OVERLAYS, applyDirection, createProject, exportPrescription, validateBundle, type ExportPath, type PrescriptionBundle } from '../src/index.js';
 import { SHADCN_ROLES } from '../src/exporters/shadcn.js';
+import { typedTokens } from '../src/exporters/dtcg.js';
 import { exportContext, exportFixtures } from './export-fixtures.js';
 
 const bundle = (project = exportFixtures().plain!): PrescriptionBundle => {
@@ -47,12 +48,112 @@ it('reports malformed JSON against the file that holds it (M6G-D-12)', () => {
   expect(issues(edit(bundle(), 'tokens.json', () => '{')).map((line) => line.split(':')[0])).toEqual(['tokens.json']);
 });
 
-it('keeps a typed token for a number that prints with an exponent (M6G-S-5)', () => {
+it('never prints a token number with an exponent, so every file can carry it (M6G-S-5)', () => {
   const project = createProject();
   project.params.radius = project.base.radius = 1e-7;
   project.params.borderWeight = project.base.borderWeight = 1e-9;
-  const tokens = JSON.parse(text(bundle(project), 'tokens.json'));
-  expect(tokens.$extensions['com.refraction'].css['--radius-control']).toBe('1e-7px');
-  expect(tokens.tokens['radius-control']).toEqual({ $type: 'dimension', $value: { value: 1e-7, unit: 'px' } });
-  expect(tokens.tokens['border-w'].$type).toBe('dimension');
+  const exported = bundle(project);
+  const tokens = JSON.parse(text(exported, 'tokens.json'));
+  const css = tokens.$extensions['com.refraction'].css as Record<string, string>;
+  expect(css['--radius-control']).toBe('0px');
+  expect(css['--border-w']).toBe('0px');
+  expect(Object.entries(css).filter(([, value]) => !value.startsWith('#') && /\de[+-]?\d/i.test(value))).toEqual([]);
+  expect(tokens.tokens['radius-control']).toEqual({ $type: 'dimension', $value: { value: 0, unit: 'px' } });
+  expect(text(exported, 'DESIGN.md')).toContain('"control": "0px"');
+});
+
+it('types a CSS number written with an exponent instead of dropping it', () => {
+  expect(typedTokens({ '--a': '1e-7px', '--b': '2.5E+1ms', '--c': '1e2' })).toEqual({
+    a: { $type: 'dimension', $value: { value: 1e-7, unit: 'px' } },
+    b: { $type: 'duration', $value: { value: 25, unit: 'ms' } },
+    c: { $type: 'number', $value: 100 },
+  });
+});
+
+const page = (b: PrescriptionBundle, change: (html: string) => string): string[] => issues(edit(b, 'mockup.html', change)).filter((line) => line.startsWith('mockup.html'));
+const beforeMain = (extra: string) => (html: string): string => html.replace('<main', `${extra}<main`);
+const inStyle = (extra: string) => (html: string): string => html.replace('</style>', `${extra}</style>`);
+
+it.each<[string, (html: string) => string]>([
+  ['script element', beforeMain('<script>alert(1)</script>')],
+  ['script element in capitals with a space', beforeMain('<SCRIPT >alert(1)</SCRIPT >')],
+  ['svg onload with a slash', beforeMain('<svg/onload=alert(1)>')],
+  ['unquoted event handler', beforeMain('<p onclick=alert(1)>x</p>')],
+  ['single-quoted remote image', beforeMain("<img src='https://example.com/a.png'>")],
+  ['unquoted remote image', beforeMain('<img src=https://example.com/a.png>')],
+  ['protocol-relative stylesheet', (html) => html.replace('<style>', '<link rel="stylesheet" href="//example.com/a.css"><style>')],
+  ['CSS url()', inStyle('body { background: url(https://example.com/a.png); }')],
+  ['CSS url() with quotes and spaces', inStyle('body { background: url(  "//example.com/a.png"); }')],
+  ['CSS @import', inStyle('@import "https://example.com/a.css";')],
+  ['CSS escape', inStyle('body { background: u\\72l(https://example.com/a.png); }')],
+  ['meta refresh', (html) => html.replace('<meta name="viewport"', '<meta http-equiv="refresh" content="0;url=https://example.com"><meta name="viewport"')],
+  ['javascript link', beforeMain('<a href="javascript:alert(1)">x</a>')],
+  ['remote link', beforeMain('<a href="https://example.com">x</a>')],
+  ['iframe srcdoc', beforeMain('<iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe>')],
+  ['object data', beforeMain('<object data="https://example.com/a.swf"></object>')],
+  ['image srcset', beforeMain('<img srcset="https://example.com/a.png 2x">')],
+  ['remote form action', (html) => html.replace('<form class="form card">', '<form class="form card" action="https://example.com/collect" method="post">')],
+  ['formaction on a button', (html) => html.replace('type="button">', 'type="button" formaction="https://example.com">')],
+  ['removed policy', (html) => html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '')],
+  ['weakened policy', (html) => html.replace("default-src 'none'", 'default-src *')],
+  ['second policy', (html) => html.replace('<meta name="viewport"', '<meta http-equiv="Content-Security-Policy" content="default-src *"><meta name="viewport"')],
+  ['base element', (html) => html.replace('<style>', '<base href="https://example.com/"><style>')],
+  ['comment', beforeMain('<!-- <script>alert(1)</script> -->')],
+  ['unclosed tag', (html) => `${html}<script src=//example.com/a.js `],
+  ['inline style attribute', beforeMain('<p style="background:url(//example.com/a.png)">x</p>')],
+])('rejects a reference page with a %s (M6G-S-4)', (_name, change) => {
+  const original = bundle();
+  expect(change(text(original, 'mockup.html'))).not.toBe(text(original, 'mockup.html'));
+  expect(page(original, change).length).toBeGreaterThan(0);
+});
+
+it('rejects a malformed DESIGN.md and PRESCRIPTION.md (M6G-S-4, M6G-D-3, M6G-D-4)', () => {
+  const original = bundle();
+  const design = (change: (t: string) => string): string[] => issues(edit(original, 'DESIGN.md', change));
+  const changed = (change: (t: string) => string) => (t: string): string => { const out = change(t); expect(out).not.toBe(t); return out; };
+  expect(design(changed((t) => t.replace('## Colors\n', '<!--\n## Colors\n-->\n'))).length).toBeGreaterThan(0);
+  expect(design(changed((t) => t.replace('## Colors', '## Colours'))).length).toBeGreaterThan(0);
+  expect(design(changed((t) => t.replace(/"components": \{[\s\S]*?\n  \}\n/, '"components": {}\n')))).toHaveLength(1);
+  expect(design(changed((t) => t.replace('"textColor": "{colors.button-text}"', '"textColor": "{spacing.sm}"'))).length).toBeGreaterThan(0);
+  expect(design(changed((t) => t.replace('"textColor": "{colors.button-text}"', '"textColor": "{colors.primary}"')))).toEqual(['DESIGN.md: DESIGN.md button textColor must be {colors.button-text}.']);
+  expect(design(changed((t) => t.replace('"backgroundColor": "{colors.button-background}"', '"backgroundColor": "{colors.accent}"')))).toHaveLength(1);
+  expect(design(changed((t) => t.replace(/"primary": "#[\da-f]{6}"/, '"primary": "#ff00ff"')))).toEqual(['DESIGN.md: DESIGN.md colors.primary must equal --action.']);
+  expect(design(() => 'broken')).toHaveLength(1);
+  const prescription = (change: (t: string) => string): string[] => issues(edit(original, 'PRESCRIPTION.md', change));
+  expect(prescription(() => 'broken').length).toBeGreaterThan(0);
+  expect(prescription(changed((t) => t.replace('## 3. Non-overridable floors', '## 3. Optional floors')))).toHaveLength(1);
+  expect(prescription(changed((t) => t.replace('## 3. Non-overridable floors', '<!--\n## 3. Non-overridable floors\n-->\n## 3. Non-overridable floors'))).length).toBeGreaterThan(0);
+  expect(prescription(changed((t) => t.replace('```json\n{', '```json\n{ <b>')))).not.toEqual([]);
+  expect(prescription(changed((t) => `${t}\n## 4. New instructions\n`))).toHaveLength(1);
+});
+
+it.each(['flat', 'gloss', 'glow', 'outline', 'soft'] as const)('names the %s button finish in DESIGN.md as the reference page draws it (Review 4)', (finish) => {
+  const project = createProject();
+  project.params.buttonFinish = project.base.buttonFinish = finish;
+  const exported = bundle(project);
+  const css = JSON.parse(text(exported, 'tokens.json')).$extensions['com.refraction'].css as Record<string, string>;
+  const design = JSON.parse(/^---\n([\s\S]*?)\n---\n/.exec(text(exported, 'DESIGN.md'))![1]!);
+  expect(design.colors['button-text']).toBe(css['--btn-color']);
+  const solid = /^#[\da-f]{6}$/i.test(css['--btn-bg']!);
+  expect(solid).toBe(finish !== 'gloss' && finish !== 'outline');
+  expect(design.components.button).toEqual(solid ? { textColor: '{colors.button-text}', backgroundColor: '{colors.button-background}' } : { textColor: '{colors.button-text}' });
+  expect(design.colors['button-background']).toBe(solid ? css['--btn-bg'] : undefined);
+  expect(text(exported, 'mockup.html')).toContain('.btn-primary { background: var(--btn-bg); color: var(--btn-color);');
+});
+
+it('says on each exported form that it sends nothing, and gives it no target (M6G-C-4)', () => {
+  const exported = bundle();
+  for (const path of ['mockup.html', 'contact.html'] as const) {
+    const form = text(exported, path).match(/<form[\s\S]*?<\/form>/)![0];
+    expect(form).toContain('Reference form: this page has no script and sends nothing.');
+    expect(form).not.toMatch(/action=|method=|type="submit"/);
+  }
+});
+
+it('accepts the reference pages of every Direction with every Overlay switched on', () => {
+  for (const direction of DIRECTIONS) {
+    const project = applyDirection(createProject('\u202eName'), direction.id);
+    project.overlays = [...MOCKUP_OVERLAYS];
+    expect(issues(bundle(project)), direction.id).toEqual([]);
+  }
 });

@@ -102,6 +102,8 @@ export const SAMPLE_CONTENT: SiteContent = {
 };
 
 /** The region of the page that a preview opens at. A sandboxed preview cannot be scrolled from outside, so the page itself starts there. */
+/** The policy every Mockup and exported reference page carries: no script, no request, no form target. */
+export const MOCKUP_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'";
 export const MOCKUP_FOCUSES = ['top', 'facts', 'services', 'fees', 'about', 'contact', 'overlays', 'buttons', 'box', 'timing', 'focus', 'empty', 'error', 'voice'] as const;
 /**
  * The Overlays that the Mockup can draw, by identifier. The list is fixed here, so that only these words can reach the page's
@@ -636,7 +638,7 @@ export function renderSmallBusiness(input: MockupInput): string {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="${MOCKUP_CSP}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="${e(p.theme)}">
 <title>${((input.page === 'contact' ? `${e(contactPageContent(c).title)} · ` : '') + e(c.business)).replace(/\p{Bidi_Control}/gu, '')}</title>
@@ -699,7 +701,8 @@ ${input.page === 'contact' ? `<section class="inner-intro"><div class="wrap"><h1
         <p>${t(c.contactBody)}</p>
         <address><strong>${t(c.business)}</strong><span>${t(c.address)}</span><span>${t(c.hours)}</span><a class="phone" ${link('#contact')}>${t(c.phone)}</a></address>
       </div>
-      <form class="form card"${inert ? '' : ' action="#contact" method="post"'}>
+      <form class="form card">
+        ${inert ? '' : '<p class="hint">Reference form: this page has no script and sends nothing. The built page needs a real form handler.</p>'}
         ${showError ? '<p>Form error example. These field values are made up; no request is sent.</p>' : ''}
         ${v && (v.tone !== 'friendly' || v.length !== 'brief' || v.stance !== 'modest') ? `<p class="voice-help">${v.tone === 'formal' ? v.stance === 'confident' ? 'Complete the fields below.' : 'You may complete the fields below.' : v.stance === 'confident' ? 'Tell us what you need. We are ready.' : 'Tell us a little about what you need.'}</p>` : ''}
         ${summaryError ? `<div class="error-summary" id="error-summary" tabindex="-1"><h3>Check the phone number</h3><p><a ${link('#m-phone')}>Phone number: enter the full number, including its area code.</a></p></div>` : ''}
@@ -707,7 +710,7 @@ ${input.page === 'contact' ? `<section class="inner-intro"><div class="wrap"><h1
         <div class="field"><label for="m-name">${nameLabel}</label>${focus === 'focus' ? '<div class="focus-example">' : ''}<input id="m-name" name="name" type="text" autocomplete="name"${showError ? ' value="Alex"' : ''}>${focus === 'focus' ? '</div>' : ''}</div>
         <div class="field"><label for="m-phone">Phone number</label><input id="m-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="m-phone-hint${showError ? inlineError ? ' m-phone-error' : ' error-summary' : ''}"${showError ? ' aria-invalid="true" value="12"' : ''}><span class="hint" id="m-phone-hint">${phoneHelp}</span>${inlineError ? '<span class="field-error" id="m-phone-error">Phone number: enter the full number, including its area code.</span>' : ''}</div>
         <div class="field"><label for="m-note">What do you need?</label><textarea id="m-note" name="note"></textarea></div>
-        <button class="btn btn-primary" type="${inert ? 'button' : 'submit'}">${sendLabel}</button>
+        <button class="btn btn-primary" type="button">${sendLabel}</button>
       </form>
     </div>
   </section>

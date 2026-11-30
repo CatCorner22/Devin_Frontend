@@ -3,6 +3,7 @@ import { tokensToCss } from '../tokens.js';
 import { EXPORT_PATHS, type ExportIssue, type PrescriptionBundle } from './types.js';
 import { SHADCN_ROLES } from './shadcn.js';
 import { typedTokens } from './dtcg.js';
+import { designProblems, htmlProblems, prescriptionProblems } from './checks.js';
 
 /** JSON with sorted keys, so two equal values compare equal whatever their key order. */
 const canonical = (value: unknown): string => JSON.stringify(value, (_key, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
@@ -46,7 +47,9 @@ export function validateBundle(bundle: PrescriptionBundle): readonly ExportIssue
       if (shadcn.cssVars?.theme?.radius !== css['--radius-control'] || shadcn.cssVars?.theme?.['font-sans'] !== css['--font-body']) fail('shadcn-theme.json', 'Font and radius must match the exact tokens.');
     }
   }
-  for (const path of ['mockup.html', 'contact.html'] as const) if (/<script\b|<[^>]*\son\w+\s*=|<[^>]*(?:src|href)="(?:https?:)?\/\//i.test(files.get(path)!.text)) fail(path, 'Reference HTML must have no scripts, event handlers or remote resources.');
-  if (!files.get('DESIGN.md')!.text.startsWith('---\n')) fail('DESIGN.md', 'DESIGN.md must start with its pinned front matter.');
+  for (const path of ['mockup.html', 'contact.html'] as const) for (const problem of htmlProblems(files.get(path)!.text)) fail(path, problem);
+  for (const problem of prescriptionProblems(files.get('PRESCRIPTION.md')!.text)) fail('PRESCRIPTION.md', problem);
+  if (extension.success) for (const problem of designProblems(files.get('DESIGN.md')!.text, extension.data.css)) fail('DESIGN.md', problem);
+  else if (!files.get('DESIGN.md')!.text.startsWith('---\n')) fail('DESIGN.md', 'DESIGN.md must start with delimited front matter.');
   return errors;
 }
