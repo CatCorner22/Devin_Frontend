@@ -40,7 +40,7 @@ it.each(['project-v1-direction.json', 'project-v1-plain.json', 'project-v1-stick
   expect(model.value.params).toEqual(expected);
   const result = exportPrescription(parsed.project, exportContext);
   if (!result.ok) throw new Error(JSON.stringify(result.errors));
-  expect(result.value.files.find((f) => f.path === 'tokens.css')!.text).toBe(tokensToCss(model.value.tokens.css));
+  expect(result.value.files.find((f) => f.path === 'tokens.css')!.text).toBe(`/* Refraction Prescription tokens, format version 1. Selected theme: ${model.value.params.theme}. The other theme is not exported. */\n${tokensToCss(model.value.tokens.css)}`);
 });
 
 const visited = new Set<string>();
@@ -66,7 +66,7 @@ it.each(DIRECTIONS)('retains exact tokens and complete floors for Direction $id 
     expect(new Set(model.value.floors.map((entry) => entry.floorKind))).toEqual(new Set(['accessibility', 'security', 'search', 'performance']));
     const result = exportPrescription(project, exportContext);
     if (!result.ok) throw new Error(JSON.stringify(result.errors));
-    expect(result.value.files.find((file) => file.path === 'tokens.css')!.text).toBe(tokensToCss(model.value.tokens.css));
+    expect(result.value.files.find((file) => file.path === 'tokens.css')!.text).toBe(`/* Refraction Prescription tokens, format version 1. Selected theme: ${model.value.params.theme}. The other theme is not exported. */\n${tokensToCss(model.value.tokens.css)}`);
   }
 });
 

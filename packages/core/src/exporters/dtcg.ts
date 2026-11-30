@@ -1,3 +1,4 @@
+import { tokensToCss } from '../tokens.js';
 import type { ExportModel } from './types.js';
 
 export type DtcgDocument = { $extensions: { 'com.refraction': { formatVersion: 1; theme: 'light' | 'dark'; css: Record<string, string> } }; tokens: Record<string, { $type: string; $value: unknown }> };
@@ -33,4 +34,9 @@ export function typedTokens(css: Readonly<Record<string, string>>): DtcgDocument
 
 export function toDtcg(model: ExportModel): DtcgDocument {
   return { $extensions: { 'com.refraction': { formatVersion: 1, theme: model.params.theme, css: { ...model.tokens.css } } }, tokens: typedTokens(model.tokens.css) };
+}
+
+/** tokens.css: a fixed comment naming the selected theme, then the exact token map. The comment holds no owner text. */
+export function renderTokensCss(css: Readonly<Record<string, string>>, theme: 'light' | 'dark'): string {
+  return `/* Refraction Prescription tokens, format version 1. Selected theme: ${theme}. The other theme is not exported. */\n${tokensToCss({ ...css })}`;
 }

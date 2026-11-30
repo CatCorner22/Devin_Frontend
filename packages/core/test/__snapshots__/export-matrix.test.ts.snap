@@ -3057,7 +3057,8 @@ Exact CSS recipes (including expressions not representable by this format):
     {
       "mediaType": "text/css",
       "path": "tokens.css",
-      "text": ":root {
+      "text": "/* Refraction Prescription tokens, format version 1. Selected theme: dark. The other theme is not exported. */
+:root {
   --bg: #060a13;
   --surface: #0e121d;
   --surface-2: #171c26;
@@ -3198,8 +3199,8 @@ Exact CSS recipes (including expressions not representable by this format):
       "secondary-foreground": "#ecf1fd",
       "muted": "#171c26",
       "muted-foreground": "#a7aebb",
-      "accent": "#0d1f41",
-      "accent-foreground": "#679cff",
+      "accent": "#171c26",
+      "accent-foreground": "#ecf1fd",
       "border": "#5a6270",
       "input": "#5a6270",
       "ring": "#679cff"
@@ -4336,7 +4337,7 @@ body[data-focus="fees"] .fees { margin-top: 0; }
       "path": "FONTS.md",
       "text": "# Fonts
 
-The HTML references embed selected licensed Latin WOFF2 faces and work offline. For a build, self-host the same pinned font assets; no remote font service is required. Device fonts and fallback glyphs vary by device. Embedded Latin faces do not promise coverage of every writing system. Preserve every copyright notice and the full license below. Do not rename a Reserved Font Name contrary to its license.
+The HTML references embed selected licensed Latin WOFF2 faces and work offline. For a build, self-host the same pinned font assets; no remote font service is required. Each asset below names its npm package, exact version and the file inside that package (for example, package @fontsource-variable/manrope, file files/manrope-latin-wght-normal.woff2). A font listed under selected with no asset is a device font and needs no file. Device fonts and fallback glyphs vary by device. Embedded Latin faces do not promise coverage of every writing system. Preserve every copyright notice and the full license below. Do not rename a Reserved Font Name contrary to its license.
 
 \`\`\`json
 {
@@ -7357,7 +7358,8 @@ Exact CSS recipes (including expressions not representable by this format):
     {
       "mediaType": "text/css",
       "path": "tokens.css",
-      "text": ":root {
+      "text": "/* Refraction Prescription tokens, format version 1. Selected theme: light. The other theme is not exported. */
+:root {
   --bg: #f7faff;
   --surface: #ffffff;
   --surface-2: #e9f1fb;
@@ -7498,8 +7500,8 @@ Exact CSS recipes (including expressions not representable by this format):
       "secondary-foreground": "#09111c",
       "muted": "#e9f1fb",
       "muted-foreground": "#4e5967",
-      "accent": "#e2eeff",
-      "accent-foreground": "#0f4ea3",
+      "accent": "#e9f1fb",
+      "accent-foreground": "#09111c",
       "border": "#646e7c",
       "input": "#646e7c",
       "ring": "#0f4ea3"
@@ -8636,7 +8638,7 @@ body[data-focus="fees"] .fees { margin-top: 0; }
       "path": "FONTS.md",
       "text": "# Fonts
 
-The HTML references embed selected licensed Latin WOFF2 faces and work offline. For a build, self-host the same pinned font assets; no remote font service is required. Device fonts and fallback glyphs vary by device. Embedded Latin faces do not promise coverage of every writing system. Preserve every copyright notice and the full license below. Do not rename a Reserved Font Name contrary to its license.
+The HTML references embed selected licensed Latin WOFF2 faces and work offline. For a build, self-host the same pinned font assets; no remote font service is required. Each asset below names its npm package, exact version and the file inside that package (for example, package @fontsource-variable/manrope, file files/manrope-latin-wght-normal.woff2). A font listed under selected with no asset is a device font and needs no file. Device fonts and fallback glyphs vary by device. Embedded Latin faces do not promise coverage of every writing system. Preserve every copyright notice and the full license below. Do not rename a Reserved Font Name contrary to its license.
 
 \`\`\`json
 {

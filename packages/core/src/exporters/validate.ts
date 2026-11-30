@@ -1,8 +1,7 @@
 import { z } from 'zod';
-import { tokensToCss } from '../tokens.js';
 import { EXPORT_PATHS, type ExportIssue, type PrescriptionBundle } from './types.js';
 import { SHADCN_ROLES } from './shadcn.js';
-import { typedTokens } from './dtcg.js';
+import { renderTokensCss, typedTokens } from './dtcg.js';
 import { designProblems, htmlProblems, prescriptionProblems } from './checks.js';
 
 /** JSON with sorted keys, so two equal values compare equal whatever their key order. */
@@ -31,7 +30,7 @@ export function validateBundle(bundle: PrescriptionBundle): readonly ExportIssue
   if (dtcg !== undefined && !extension.success) fail('tokens.json', 'The exact CSS map and selected theme are missing or malformed.');
   if (dtcg !== undefined && extension.success) {
     const { css, theme } = extension.data;
-    if (!Object.keys(css).length || tokensToCss(css) !== files.get('tokens.css')!.text) fail('tokens.css', 'CSS must equal the complete exact token map.');
+    if (!Object.keys(css).length || renderTokensCss(css, theme) !== files.get('tokens.css')!.text) fail('tokens.css', 'CSS must equal the complete exact token map.');
     if (Object.keys(dtcg).sort().join() !== '$extensions,tokens' || Object.keys(dtcg.$extensions ?? {}).join() !== 'com.refraction') fail('tokens.json', 'Only the tokens group and the Refraction extension are approved.');
     // Recompute every typed token from the exact CSS map: a changed, added or missing typed token is drift.
     const expected = typedTokens(css);
