@@ -653,7 +653,7 @@ export function renderSmallBusiness(input: MockupInput): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="${e(p.theme)}">${input.pageHrefs ? `
 <meta name="refraction-reference" content="${REFERENCE_NOTE}">` : ''}
-<title>${((input.page === 'contact' ? `${e(contactPageContent(c).title)} · ` : '') + e(c.business)).replace(/\p{Bidi_Control}/gu, '')}</title>
+<title>${e(((input.page === 'contact' ? `${contactPageContent(c).title} · ` : '') + c.business).replace(/\p{Bidi_Control}/gu, ''))}</title>
 <style>
 ${fontFaceCss}
 ${tokensToCss(tokens)}
