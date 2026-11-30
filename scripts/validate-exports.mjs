@@ -77,6 +77,7 @@ const GENERATED = [
   ['tokens.json', 'CSS map removed', (f) => edit(f['tokens.json'], (j) => { delete j.$extensions; })],
   ['shadcn-theme.json', 'wrong registry type', (f) => edit(f['shadcn-theme.json'], (j) => { j.type = 'registry:nothing'; })],
 ];
+export const GENERATED_KINDS = GENERATED.length;
 const edit = (text, change) => { const json = JSON.parse(text); change(json); return JSON.stringify(json, null, 2) + '\n'; };
 
 export async function runExportValidation() {

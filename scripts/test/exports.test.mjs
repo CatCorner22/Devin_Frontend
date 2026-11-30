@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
-import { INVALID_FIXTURES } from '../validate-exports.mjs';
+import { GENERATED_KINDS, INVALID_FIXTURES } from '../validate-exports.mjs';
 
 it('validates generated Prescription files and rejects every corrupt validator fixture in the normal unit suite', async () => {
   const { stdout } = await promisify(execFile)(process.execPath, ['scripts/validate-exports.mjs']);
@@ -13,7 +13,12 @@ it('validates generated Prescription files and rejects every corrupt validator f
   expect(committed).toEqual(INVALID_FIXTURES);
   for (const file of committed) expect(stdout).toContain(`EXPECTED REJECTION ${file}: `);
   const summary = /(\d+) bundles passed; (\d+) of (\d+) committed corrupt files and (\d+) of (\d+) generated corruptions rejected/.exec(stdout);
-  expect(summary?.slice(1).map(Number)).toEqual([2, committed.length, committed.length, 30, 30]);
+  const [bundles, rejected, expected, generated, planned] = summary?.slice(1).map(Number) ?? [];
+  expect(bundles).toBe((stdout.match(/^PASS /gm) ?? []).length);
+  expect(bundles).toBeGreaterThanOrEqual(6);
+  expect([rejected, expected]).toEqual([committed.length, committed.length]);
+  expect(generated).toBe(planned);
+  expect(generated).toBe(bundles * GENERATED_KINDS);
   expect(stdout).toContain('DESIGN.md validator is ours, not independent.');
 });
 
