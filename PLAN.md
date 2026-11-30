@@ -97,7 +97,7 @@ A rule graded C or D is shown as opinion or folklore, never as science.
 2. **The craft layer (automatic):** invisible-detail rules, each set by your Decisions, in our own words, with sources and evidence grades.
 3. **The floors (automatic, not overridable):** accessibility checks as testable acceptance criteria; security rules; search rules for public pages; performance limits.
 
-Files: `PRESCRIPTION.md`, `DESIGN.md`, `tokens.json`, `tokens.css`, a shadcn theme file, `mockup.html`, and `FONTS.md`.
+Files: `PRESCRIPTION.md`, `DESIGN.md`, `tokens.json`, `tokens.css`, a shadcn theme file, `mockup.html`, `contact.html` (added by D84), and `FONTS.md`.
 
 ### 4.5 The Fitter (Claude Code plugin) (M7)
 - `/fit-build`: Claude reads the Prescription and builds one screen at a time.
@@ -157,7 +157,7 @@ A **taste ledger** records the Decisions of every past project. When a new proje
 | M3 | Preview and Template 1 Mockup | One change alters one variable (pixel test) | met; one part open: nobody has confirmed that the private page shows the pictures |
 | M4 | Step screen; Directions; Skins | You use it on the private page; keyboard-only pass; you pick the Studio's own look | **open: waits for your trial** |
 | M5 | Full Catalog for Template 1: your own content (Brief), Overlays, research rules, craft layer, floors, an inner page | A test walks every Step; axe finds no serious violation in any Option | Overlays and research rules were started early at your request (decision D52) |
-| M6 | Export bundle (the Prescription) | Snapshot tests; the token and design files pass their validators | not started |
+| M6 | Export bundle (the Prescription) | Snapshot tests; the token and design files pass their validators | in progress (built; gate repairs under re-check) |
 | M7 | Fitter: build, check, repair | On a deliberately flawed build, `/fit-check` finds every planted defect and no false blocker | not started |
 | M8 | **Your first real project, end to end**; hardening | You judge the result; red-team blockers at zero | not started |
 | M9–M11 | Templates 2, 3, 4 | Same tests as M5–M7 per Template | not started |

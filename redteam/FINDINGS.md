@@ -1,5 +1,38 @@
 # Red-team findings
 
+## M6 gate repairs
+
+Three gate reviewers (confused first-time user C, security attacker S, drift and truth auditor D) and the automated review (Review 1 to 4) reported on head `f2bf23b`. Their reports give 28 rows; several describe one fault, which leaves 24 distinct findings. One was a blocker (D-1). Each row below was reproduced before its repair. State "repaired" means the lead repaired it and its test passes; an independent re-check by a session that did not build the repair is recorded under the table when it reports. Until then M6 stays open.
+
+| Finding | Class | What was wrong | Repair | Test | Commit | State |
+|---|---|---|---|---|---|---|
+| D-1 | BLOCKER | The validators passed a `tokens.json` whose typed tokens disagreed with its exact CSS map, or had lost a token | `validateBundle` recomputes every typed token from the CSS map and compares the whole set | `export-validate.test.ts` (missing, added, retyped) | `3a51b4e` | repaired |
+| Review 1, C-2, S-1 | DEFECT | Exported forms ignored the saved Brief voice | The exporter passes the saved voice to the shared renderer | `export-voice.test.ts` (8 voices, 2 pages); browser test at 360 px | `2f0d688` | repaired |
+| Review 2, C-3, D-8 | DEFECT | Every exported menu link went to the same place | Each slot has its own section or page; a slot with no destination is plain text | `export-links.test.ts`; browser test clicks each link | `2ad9e31` | repaired |
+| Review 3 | DEFECT | shadcn `accent-foreground` on `accent` measured as low as 4.08:1 | Roles now map to `--surface-2` and `--text` (D87) | `export-shadcn-contrast.test.ts`: every Direction, Skin, theme and contrast setting; failed before, passes after | `4940c33` | repaired |
+| Review 4 | DEFECT | DESIGN.md described a solid primary button whatever the committed finish | DESIGN.md names the committed finish and binds a background only when it is a solid color | `export-validate.test.ts` | `b0db093` | repaired |
+| S-2 | DEFECT | Unicode tag characters and other invisible characters passed through unescaped | JSON blocks write them as `\u` escapes; HTML writes numbered references; the validators reject a raw one | `export-validate.test.ts` | `4940c33` | repaired |
+| S-3 | FRAGILITY | Owner words sit in the HTML with no data warning; DESIGN.md said otherwise | Each page carries a fixed note in its head; PRESCRIPTION.md and DESIGN.md state where owner words appear; the validator requires the note | `export-validate.test.ts` | `b0db093`, `82e0eb5` | repaired |
+| S-4 | FRAGILITY | The HTML checks missed script, remote-request and policy-removal forms | A closed profile: known elements and attributes, exact policy, internal links only | `export-validate.test.ts` (one case per form) | `b0db093` | repaired |
+| S-5 | FRAGILITY | A tiny number printed with an exponent dropped a token | Radius and border values are rounded; the converter also reads exponent form | `export-validate.test.ts` | `3a51b4e`, `b0db093` | repaired |
+| C-1 | DEFECT | The first screen said the Prescription would exist in a later version | Copy corrected | browser test | `5197fcf`, `9e9e6b7` | repaired |
+| C-4 | DEFECT | Downloaded forms looked ready to send but did nothing | The form says it sends nothing; no action, method or submit button | `export-validate.test.ts`; browser test | `b0db093` | repaired |
+| C-5 | DEFECT | At 360 by 740 the download result appeared below the visible screen | The result shows directly under the pressed button | browser test measures its position | `5197fcf`, `9e9e6b7` | repaired |
+| C-6 | FRAGILITY | FONTS.md lacked exact package and file names | Each asset names its npm package, version and file | snapshots | `5197fcf` | repaired |
+| C-7 | STYLE | The list did not say which file to open first | One sentence names PRESCRIPTION.md and mockup.html | browser test | `5197fcf`, `9e9e6b7` | repaired |
+| D-2 | DEFECT | The prepared snapshot and its "has changed" notice vanished on leaving Summary | The snapshot is kept until the next export or a reload | browser test | `5197fcf`, `9e9e6b7` | repaired; a reload still clears it, which the screen does not yet say |
+| D-3 | DEFECT | Headings inside a Markdown comment were accepted | Comments are rejected; sections are read outside code blocks | `export-validate.test.ts`; committed corrupt file | `b0db093` | repaired |
+| D-4 | DEFECT | An empty button map or a spacing-token binding was accepted | The button binding is checked against the committed finish | `export-validate.test.ts` | `b0db093` | repaired |
+| D-5 | DEFECT | The token-format guard accepted empty or unsupported structures | Covered by the D-1 whole-set comparison; committed corrupt file `bad-tokens-root.json` | `export-validate.test.ts`; `scripts/test/exports.test.mjs` | `3a51b4e`, `b0db093` | repaired |
+| D-6 | FRAGILITY | Negative-case counts were fixed sentences | Counts come from the folder and the run | `scripts/test/exports.test.mjs` | `b0db093`, `7b798fa` | repaired |
+| D-7 | FRAGILITY | The changed-role test could not fail | One test per role changes that role and expects its name | `export-validate.test.ts` | `3a51b4e` | repaired |
+| D-9 | FRAGILITY | Goldens covered two projects only | Four more: light Direction with a Brief, hand-tuned Decision, Skin on, Skin under a later Decision | `export-matrix.test.ts` snapshots; 6 bundles through the outside validators | `7b798fa` | repaired |
+| D-10 | STYLE | PLAN, glossary and proposal still described seven files and no export | Updated; glossary change recorded as D86 for the owner to overturn | none (records) | this commit | repaired |
+| D-11 | STYLE | `tokens.css` lacked the selected-theme comment | Fixed comment added and validated | `export-matrix.test.ts` | `5197fcf` | repaired |
+| D-12 | STYLE | Malformed shadcn JSON was reported against `tokens.json` | Each file is parsed on its own | `export-validate.test.ts` | `3a51b4e` | repaired |
+
+Known limits after the repairs: no real AI model was run against a hostile Prescription, so the fencing is structural only; the DESIGN.md validator is ours (D85); the HTML profile is a pattern check written for this exporter's output, not a general HTML parser.
+
 - M6 implementation preflight — seven corrupt files plus ten generated corrupt DESIGN/token combinations are rejected; snapshots and the bounded Catalog/legacy/Skin/adversarial matrix pass. Terrazzo needs its recommended validation plugin enabled; plain parse alone accepted malformed color data. The configured validator now rejects it. Our DESIGN.md profile validator is not independent (D85), plainly recorded in the receipt. Browser tests found and repaired the fallback textarea's implicit label; all five new export cases pass. Final full runs pass: 2,461 unit tests in 29 files, both export validator bundles, and 733 browser tests in 28 files (3,155.53s); dependency audit has 0 high/critical and no exceptions. Fixture reads sit outside expected-rejection catches so a missing file fails, and the unit suite executes the validators for CI coverage. No independent M6 gate review has run; do not treat these checks as that gate. Person-only floors and manual Summary visual inspection remain open.
 
 - M6 dependency preflight — RESOLVED under D85: the proposed Google 0.4.0 package introduced high advisory GHSA-mrhx-c7xc-m3w5 through Zod 3.25.76. Removed Google and its transitive tree entirely; no exception or override. Our validator uses existing Zod 4.6.7 and a pinned vendored spec, and is explicitly not independent. Audit passes with 0 high/critical (9 moderate). M6 remains open.
