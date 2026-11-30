@@ -4,7 +4,6 @@ import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import Ajv from 'ajv';
 import { defineConfig, parse } from '@terrazzo/parser';
-import { z } from 'zod';
 import { createServer } from 'vite';
 
 const schemaUrl = new URL('../docs/reference/shadcn-registry-item.schema.json', import.meta.url);
