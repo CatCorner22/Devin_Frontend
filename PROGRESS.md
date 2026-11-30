@@ -1,5 +1,9 @@
 # Progress
 
+## Owner continuation instruction (2026-11-30)
+
+D83 now records “Please build all milestones without stopping”: close M5, then M6, M7, M8 tooling and M9–M12. The M4 trial and M8 judgment remain owner-only, alongside the other explicitly open checks below. PR #9 was merged on 2026-11-30 (`4df6ebf`). This round finishes the PR #16 repair and CI, then reports the existing M6 proposal for lead review and the forthcoming build brief; no M6 implementation has started.
+
 ## PR #16 name-edit review follow-up (2026-11-30)
 
 - Confirmed the starting head was `3da23a9`. Reproduced silent formatting loss in pinned Chromium: appending ` revised` to a name containing U+202E saved `Invoice fdp.exe revised`, deleting the original control. The failing-first browser regression also found no visible replacement in the field.
