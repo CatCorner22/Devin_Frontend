@@ -2,6 +2,10 @@ import { z } from 'zod';
 import { tokensToCss } from '../tokens.js';
 import { EXPORT_PATHS, type ExportIssue, type PrescriptionBundle } from './types.js';
 import { SHADCN_ROLES } from './shadcn.js';
+import { typedTokens } from './dtcg.js';
+
+/** JSON with sorted keys, so two equal values compare equal whatever their key order. */
+const canonical = (value: unknown): string => JSON.stringify(value, (_key, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
 
 const bundleSchema = z.strictObject({ formatVersion: z.literal(1), files: z.array(z.strictObject({ path: z.enum(EXPORT_PATHS), mediaType: z.enum(['text/markdown', 'text/css', 'application/json', 'text/html']), text: z.string().min(1) })).length(EXPORT_PATHS.length) });
 const extensionSchema = z.strictObject({ formatVersion: z.literal(1), theme: z.enum(['light', 'dark']), css: z.record(z.string(), z.string()) });
@@ -17,15 +21,31 @@ export function validateBundle(bundle: PrescriptionBundle): readonly ExportIssue
     const expected = file.path.endsWith('.json') ? 'application/json' : file.path.endsWith('.html') ? 'text/html' : file.path.endsWith('.css') ? 'text/css' : 'text/markdown';
     if (file.mediaType !== expected) fail(file.path, 'The file media type does not match its path.');
   }
-  try {
-    const dtcg = JSON.parse(files.get('tokens.json')!.text);
-    const { css, theme } = extensionSchema.parse(dtcg.$extensions?.['com.refraction']);
+  const read = (path: 'tokens.json' | 'shadcn-theme.json'): unknown => {
+    try { return JSON.parse(files.get(path)!.text); } catch (error) { fail(path, error instanceof Error ? error.message : 'Invalid JSON.'); return undefined; }
+  };
+  const dtcg = read('tokens.json') as { $extensions?: Record<string, unknown>; tokens?: unknown } | undefined;
+  const shadcn = read('shadcn-theme.json') as { type?: unknown; cssVars?: Record<string, Record<string, unknown> | undefined> } | undefined;
+  const extension = extensionSchema.safeParse(dtcg?.$extensions?.['com.refraction']);
+  if (dtcg !== undefined && !extension.success) fail('tokens.json', 'The exact CSS map and selected theme are missing or malformed.');
+  if (dtcg !== undefined && extension.success) {
+    const { css, theme } = extension.data;
     if (!Object.keys(css).length || tokensToCss(css) !== files.get('tokens.css')!.text) fail('tokens.css', 'CSS must equal the complete exact token map.');
-    const shadcn = JSON.parse(files.get('shadcn-theme.json')!.text);
-    if (shadcn.type !== 'registry:theme' || !shadcn.cssVars?.[theme] || shadcn.cssVars?.[theme === 'light' ? 'dark' : 'light']) fail('shadcn-theme.json', 'Export exactly the selected mode.');
-    for (const [role, token] of Object.entries(SHADCN_ROLES)) if (shadcn.cssVars?.[theme]?.[role] !== css[token]) fail('shadcn-theme.json', `The ${role} role must equal ${token}.`);
-    if (shadcn.cssVars?.theme?.radius !== css['--radius-control'] || shadcn.cssVars?.theme?.['font-sans'] !== css['--font-body']) fail('shadcn-theme.json', 'Font and radius must match the exact tokens.');
-  } catch (error) { fail('tokens.json', error instanceof Error ? error.message : 'Invalid JSON token data.'); }
+    if (Object.keys(dtcg).sort().join() !== '$extensions,tokens' || Object.keys(dtcg.$extensions ?? {}).join() !== 'com.refraction') fail('tokens.json', 'Only the tokens group and the Refraction extension are approved.');
+    // Recompute every typed token from the exact CSS map: a changed, added or missing typed token is drift.
+    const expected = typedTokens(css);
+    const actual = (dtcg.tokens && typeof dtcg.tokens === 'object' ? dtcg.tokens : {}) as Record<string, unknown>;
+    for (const name of new Set([...Object.keys(expected), ...Object.keys(actual)])) {
+      if (!(name in actual)) fail('tokens.json', `The typed token ${name} is missing.`);
+      else if (!(name in expected)) fail('tokens.json', `The typed token ${name} has no exact CSS value.`);
+      else if (canonical(actual[name]) !== canonical(expected[name])) fail('tokens.json', `The typed token ${name} must equal --${name} in the exact CSS map.`);
+    }
+    if (shadcn !== undefined) {
+      if (shadcn.type !== 'registry:theme' || !shadcn.cssVars?.[theme] || shadcn.cssVars?.[theme === 'light' ? 'dark' : 'light']) fail('shadcn-theme.json', 'Export exactly the selected mode.');
+      for (const [role, token] of Object.entries(SHADCN_ROLES)) if (shadcn.cssVars?.[theme]?.[role] !== css[token]) fail('shadcn-theme.json', `The ${role} role must equal ${token}.`);
+      if (shadcn.cssVars?.theme?.radius !== css['--radius-control'] || shadcn.cssVars?.theme?.['font-sans'] !== css['--font-body']) fail('shadcn-theme.json', 'Font and radius must match the exact tokens.');
+    }
+  }
   for (const path of ['mockup.html', 'contact.html'] as const) if (/<script\b|<[^>]*\son\w+\s*=|<[^>]*(?:src|href)="(?:https?:)?\/\//i.test(files.get(path)!.text)) fail(path, 'Reference HTML must have no scripts, event handlers or remote resources.');
   if (!files.get('DESIGN.md')!.text.startsWith('---\n')) fail('DESIGN.md', 'DESIGN.md must start with its pinned front matter.');
   return errors;
