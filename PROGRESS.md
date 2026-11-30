@@ -1,5 +1,9 @@
 # Progress
 
+## M6 unit 2 — snapshots and bounded fixture matrix (2026-11-30)
+
+Committed eight-file snapshots for blank/plain and dark/starting-Skin/off states, adversarial owner-data round trips, four legacy project fixtures, every Catalog Option, every Direction and its offered Skin/on/off transitions, full floor-set guards, malformed-bundle failures and real local font assets. Each Step/Direction is its own bounded timed case. Fixture repairs during development kept the adversarial name inside its existing length limit, put hostile page text in a field present on both pages, and passed the Direction object required by `skinsOf`. No production behavior or threshold changed. `npm run check`: 28 files and 2,460 tests pass, exit 0 (40.52s unit phase). M6 remains open.
+
 ## M6 unit 1 — pure Prescription exporter (2026-11-30)
 
 Implemented the approved eight-file bundle in `packages/core/src/exporters/`: immutable model construction, per-file renderers, reversible owner-data fencing, exact CSS/DTCG extension preservation, selected-mode shadcn roles, embedded trusted font assets and cross-file validation. D84 records Contact plus per-file delivery, reversible. No browser API or React enters core. Basic normal, blank, malformed-project, missing-font and hostile-text tests pass. `npm run check`: 27 files, 2,386 tests, exit 0 (41.49s unit phase). M6 remains open; snapshots, independent validators, Studio delivery and the gate are still pending.
