@@ -12,10 +12,13 @@ const HREF = /^(?:#[\w-]*|(?:mockup|contact)\.html(?:#[\w-]+)?)$/;
 const META_NAMES = new Set(['viewport', 'color-scheme']);
 
 /** The reference page profile: a closed list of elements and attributes, links only inside the two pages, one exact policy, no request from CSS. */
+// Written as a pattern so that the Studio's own bundle never holds the four-character comment opener, which is unsafe inside an inline script.
+const COMMENT = /<!-{2}/;
+
 export function htmlProblems(text: string): string[] {
   const problems = new Set<string>();
   if (!text.startsWith('<!doctype html>\n<html lang="en">')) problems.add('The page must start with its fixed doctype and html element.');
-  if (text.includes('<!--')) problems.add('The page must hold no comment.');
+  if (COMMENT.test(text)) problems.add('The page must hold no comment.');
   if (INVISIBLE.test(text)) problems.add('The page must write every invisible character as a numbered reference.');
   // Everything between <style> and </style> is CSS; take it out before reading tags.
   const styles = [...text.matchAll(/<style>([\s\S]*?)<\/style>/g)];
@@ -114,7 +117,7 @@ export function designProblems(text: string, css: Readonly<Record<string, string
   if (textColor !== '{colors.button-text}') problems.push('DESIGN.md button textColor must be {colors.button-text}.');
   if (solidFill !== (design.colors['button-background'] !== undefined) || backgroundColor !== (solidFill ? '{colors.button-background}' : undefined)) problems.push('DESIGN.md button backgroundColor must be {colors.button-background} exactly when --btn-bg is one solid color.');
   const body = text.slice(front[0].length);
-  if (body.includes('<!--')) problems.push('DESIGN.md must hold no comment.');
+  if (COMMENT.test(body)) problems.push('DESIGN.md must hold no comment.');
   if (INVISIBLE.test(text)) problems.push('DESIGN.md must write every invisible character as an escape.');
   const found = headings(body, '##');
   if (!found || JSON.stringify(found) !== JSON.stringify(DESIGN_SECTIONS)) problems.push('DESIGN.md sections are missing, duplicated or out of order, or a fence is unclosed.');
@@ -127,7 +130,7 @@ export const PRESCRIPTION_SECTIONS = ['Instruction and data boundary', '1. Your 
 export function prescriptionProblems(text: string): string[] {
   const problems: string[] = [];
   if (!text.startsWith('# Prescription\n')) problems.push('PRESCRIPTION.md must start with its title.');
-  if (text.includes('<!--')) problems.push('PRESCRIPTION.md must hold no comment.');
+  if (COMMENT.test(text)) problems.push('PRESCRIPTION.md must hold no comment.');
   if (INVISIBLE.test(text)) problems.push('PRESCRIPTION.md must write every invisible character as an escape.');
   const found = headings(text, '##');
   if (!found || JSON.stringify(found) !== JSON.stringify(PRESCRIPTION_SECTIONS)) problems.push('PRESCRIPTION.md sections are missing, duplicated or out of order, or a fence is unclosed.');

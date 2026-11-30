@@ -125,3 +125,67 @@ it('Prescription: empty owner fields still download as empty data', async () => 
     expect(blocks[0].content.footerNote).toBe('');
   } finally { await context.close(); }
 });
+
+it('Prescription on a 360 by 740 screen: the download result shows beside its button, the snapshot survives leaving Summary, and the downloaded pages carry the chosen voice, real menu destinations and a note that the form sends nothing (C-1, C-4, C-5, C-7, D-2, D-8, Review 1, Review 2)', async () => {
+  const { context, page } = await visit('#directions', 360);
+  try {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.getByText('from the Summary screen, a Prescription', { exact: false }).waitFor();
+    expect(await page.getByText('A later version will turn them into', { exact: false }).count()).toBe(0);
+    await page.goto(`${pageUrl}#brief`);
+    await page.getByLabel('Voice: formal or friendly').selectOption('formal');
+    await expect.poll(async () => (await saved(page))?.brief?.voice.tone).toBe('formal');
+    await page.goto(`${pageUrl}#summary`);
+    await page.getByRole('button', { name: 'Export Prescription', exact: true }).click();
+    await page.getByText('Start with PRESCRIPTION.md', { exact: false }).waitFor();
+    const folder = join(process.env.HOME!, 'e2e-runs', 'm6-export-narrow');
+    mkdirSync(folder, { recursive: true });
+    for (const path of ['mockup.html', 'contact.html']) {
+      const button = page.getByRole('button', { name: `Download ${path}`, exact: true });
+      const [download] = await Promise.all([page.waitForEvent('download'), button.click()]);
+      writeFileSync(join(folder, path), readFileSync((await download.path())!, 'utf8'));
+      // The result is in view without scrolling, directly under the pressed button.
+      const status = page.getByRole('status').filter({ hasText: `“${path}” was handed over` });
+      await status.waitFor();
+      const [box, pressed] = [await status.boundingBox(), await button.boundingBox()];
+      expect(box!.y).toBeGreaterThanOrEqual(pressed!.y + pressed!.height);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(740);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+    }
+    // Leave Summary and return: the files and the notice are still there.
+    await page.goto(`${pageUrl}#brief`);
+    await page.getByLabel('Business name', { exact: true }).fill('Renamed after export');
+    await expect.poll(async () => JSON.stringify((await saved(page))?.content)).toContain('Renamed after export');
+    await page.goto(`${pageUrl}#summary`);
+    await page.getByRole('button', { name: 'Download PRESCRIPTION.md', exact: true }).waitFor();
+    await expect.poll(async () => page.getByRole('status').allTextContents()).toContainEqual(expect.stringContaining('changed since this snapshot'));
+    const [old] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download mockup.html', exact: true }).click()]);
+    expect(readFileSync((await old.path())!, 'utf8')).toBe(readFileSync(join(folder, 'mockup.html'), 'utf8'));
+
+    const offline = await browser.newContext({ offline: true });
+    try {
+      const rendered = await offline.newPage();
+      const url = (path: string): string => pathToFileURL(join(folder, path)).href;
+      for (const path of ['mockup.html', 'contact.html']) {
+        await rendered.goto(url(path));
+        await rendered.getByText('this page has no script and sends nothing', { exact: false }).waitFor();
+        await rendered.getByRole('button', { name: 'Submit enquiry', exact: true }).waitFor();
+        await rendered.getByText('Full name', { exact: true }).waitFor();
+        expect(await rendered.locator('form[action], form[method], button[type="submit"]').count()).toBe(0);
+      }
+      const menu = (name: string) => rendered.locator('header nav').getByRole('link', { name, exact: true });
+      await rendered.goto(url('mockup.html'));
+      for (const [name, id] of [['Services', 'services'], ['Fees', 'fees'], ['About', 'about']] as const) {
+        await menu(name).click();
+        expect(rendered.url()).toBe(`${url('mockup.html')}#${id}`);
+        expect(await rendered.locator(`#${id}`).count()).toBe(1);
+      }
+      await menu('Contact').click();
+      expect(rendered.url()).toBe(url('contact.html'));
+      await menu('Services').click();
+      expect(rendered.url()).toBe(`${url('mockup.html')}#services`);
+      // A slot with no destination is plain text, not a link that goes nowhere.
+      expect(await rendered.locator('header nav a:not([href])').allInnerTexts()).toEqual(['First visit']);
+    } finally { await offline.close(); }
+  } finally { await context.close(); }
+});
