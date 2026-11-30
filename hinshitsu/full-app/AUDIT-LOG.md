@@ -151,3 +151,43 @@ Artifacts: the VOC entry E-10 and the GAP entry E-11.
 - Event: start
 
 SKILL.md: /opt/.devin/plugins_cache/cache/account-upload_user-hinshitsu-c1ff27d2/9d4cbe73a691fdaa8a8958dbfbf8d51742c2be63fd0679b5315429be49141784/skills/hinshitsu-baby-bird-plan/SKILL.md, 10810 bytes, SHA-256 a78531ae274b8f69e947ce88e41a213c84c58983ae2907006a2b4b355092319c; equal to the SHA-256 in E-9, so the read is skipped (re-read rule). Conductor SKILL.md SHA-256 7df73e003a007bf200541911c42a518e8747708e793e387ed120df4c4ebcd260. GLOSSARY.md SHA-256 92b526977fb5d1fc507f934ddba2a5c43144cfbe477c75adba9b7219bb46d599.
+
+### E-14 · 2026-11-30T23:33:46Z · ASSUMPTION · ORCHESTRATOR
+
+PREMISES of D-1 (E-7, written before this entry; this entry is late for D-1 and says so) and of the CRITERIA that follow.
+
+- A-1. The head of the work for pull request 17 (commit 5197fcfc0cacbfe5513f28c917bf4dea934ae084 or a later commit on that branch) is the app the owner means by "the full app". Rests on it: D-1, C1 to C14. EVIDENCE: not verified; VA2 (E-10). If false: the audit covers the wrong commit and is UNVERIFIED for the app the owner means.
+- A-2. The Chromium that Playwright drives stands for the owner's browser. Rests on it: C2, C5, C6. EVIDENCE: evidence/browsers-installed.txt lists the browsers on this machine; no Firefox or WebKit run exists. If false: a fault that shows only in Safari or Firefox is not found.
+- A-3. An AUDITOR session on another machine can install and run the app from the repository alone (`npm ci`, `npm run check`, `npm run e2e`). Rests on it: every audit. EVIDENCE: the M5 and M6 gate reviewers did so (their reports under redteam/reports/). If false: audits return UNVERIFIED cells.
+- A-4. The M6 repairs (24 findings) pass the full browser suite. Rests on it: the commit under audit. EVIDENCE: not verified; the run is in progress at the time of this entry. If false: the M6 repairs are corrected before the WORK UNITS are audited.
+- A-5. The owner reads the delivery report, not the log. Rests on it: G11. EVIDENCE: not verified. If false: no harm; the log is delivered too.
+
+Who received the list: it goes into the scope of each LENS and of the RED CELL at S5, and A-1, A-2 and A-4 go on the S6 card.
+
+### E-15 · 2026-11-30T23:33:46Z · CRITERIA · ORCHESTRATOR
+
+- Status: PROPOSED
+
+The DELIVERABLE is the app at the audited commit, plus the repairs this run makes. "AUDITOR" means a session that did not build the work.
+
+- C1. The static checks and unit tests pass. Test: `npm run check` exits 0 on a fresh `npm ci`, run by the correctness AUDITOR.
+- C2. Every browser test passes and none is skipped. Test: `npm run e2e` exits 0 and its summary shows 0 failed and 0 skipped, run by the correctness AUDITOR.
+- C3. No installed package has an advisory of high or critical severity outside the exceptions recorded in `DECISIONS.md`. Test: `npm run audit:deps` exits 0; the best-practices AUDITOR reads each recorded exception.
+- C4. The Studio is 1 page that works from a file with no network. Test: the recipient-experience AUDITOR opens the file that `npm run build:page` writes with the network off, completes a project from Brief to export, and records 0 network requests.
+- C5. Every Studio screen works at 360 by 740 pixels and at 1280 pixels wide, by keyboard alone, in light and dark, and axe reports 0 serious and 0 critical violations on each. Test: the browser tests named in C2 that cover this, plus a walk by the recipient-experience AUDITOR at both sizes.
+- C6. Every Mockup the Studio can draw (each Option of each Step, Home and Contact, light and dark) holds every machine-checkable floor in the Catalog. Test: the exit-walk browser tests; the adversarial AUDITOR looks for a combination the tests do not reach.
+- C7. The export hands over 8 files that agree with each other, or refuses with a reason. Test: `npm run validate:exports` exits 0; the adversarial AUDITOR builds a bundle that is wrong and passes, or reports that none was found.
+- C8. The owner's work is not lost or changed without the owner's act: saving, reload, Undo, project export and import, and "Back to the sample" keep or restore every word and Decision. Test: the adversarial AUDITOR's steps in a browser, each with the saved data before and after.
+- C9. Hostile input does not run as code or leave the page: a project file, Brief text or pasted text with markup, script, invisible characters or instructions is shown as text in the Studio and stays inside quoted data in the Prescription. Test: the adversarial AUDITOR's and the RED CELL's attacks; `grep` finds no `innerHTML` and no `dangerouslySetInnerHTML` in `apps` or `packages`.
+- C10. The hard rules of `CLAUDE.md` hold: `packages/core` has no React import and no browser API; every dependency version is exact; no CDN script, remote font or analytics; no use of `apca-w3`; no claim of "WCAG compliant", "ADA compliant" or "accessible" about output; no use of Neon or Vercel. Test: `npm run boundaries` and the framework-drift AUDITOR's `grep` commands, each saved under `evidence/`.
+- C11. Each record states what the code does: every count, file name, state and decision in `PLAN.md`, `PROGRESS.md`, `DECISIONS.md`, `WAYPOINTS.md`, `README.md` and `redteam/FINDINGS.md` matches the repository at the audited commit. Test: the framework-drift AUDITOR checks each claim against a command's output.
+- C12. Every sentence the owner reads in the Studio uses plain words and 1 term per concept, and every failure message says what happened and what to do. Test: a reading by the language AUDITOR of every screen and every message, forced where a failure is needed.
+- C13. The delivery report lists what is not built (M7 to M12), what only a person can confirm (the M4 trial and the person-only floors), and every check that did not run. Test: the final AUDITOR reads the report against `PLAN.md` and the ledger.
+- C14. Every FINDING of class BLOCKER or DEFECT ends repaired with a test and re-audited by a session that did not raise it, or withdrawn with a reason, or accepted by the owner in quoted words; and the count of sub-agent sessions does not pass the number the owner approved. Test: the final AUDITOR reads the log's `FINDING`, `RESOLUTION` and `LAUNCH` entries.
+
+### E-16 · 2026-11-30T23:33:46Z · STAGE · ORCHESTRATOR
+
+- Stage: S4
+- Event: end
+
+Artifacts: the ASSUMPTION entry E-14, the CRITERIA entry E-15 (PROPOSED), evidence/browsers-installed.txt.

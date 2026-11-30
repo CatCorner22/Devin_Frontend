@@ -58,5 +58,5 @@ The app's own decisions are D1 to D87 in `DECISIONS.md` at the root of the repos
 
 <!-- from the log: start -->
 Rebuilt by `scripts/hinshitsu_log.py state`. Do not edit between the marks.
-- Newest CRITERIA entry: none
+- Newest CRITERIA entry: E-15 (PROPOSED)
 <!-- from the log: end -->
