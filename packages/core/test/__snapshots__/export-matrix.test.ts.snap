@@ -3708,7 +3708,7 @@ body[data-focus="fees"] .fees { margin-top: 0; }
 <header class="site-header">
   <div class="wrap nav">
     <a class="brand" href="#main">Harbor Street Dental</a>
-    <nav aria-label="Main"><ul><li><a href="#main">Services</a></li><li><a href="#main">First visit</a></li><li><a href="#main">Fees</a></li><li><a href="#main">About</a></li><li><a href="#main">Contact</a></li></ul></nav>
+    <nav aria-label="Main"><ul><li><a href="#services">Services</a></li><li><a>First visit</a></li><li><a href="#fees">Fees</a></li><li><a href="#about">About</a></li><li><a href="contact.html">Contact</a></li></ul></nav>
     <div class="nav-actions"><a class="phone" href="#contact">555-0117</a><a class="btn btn-primary" href="#contact">Book a visit</a></div>
   </div>
 </header>
@@ -3752,10 +3752,10 @@ body[data-focus="fees"] .fees { margin-top: 0; }
         <span class="num" aria-hidden="true">03</span>
         <div class="service-body"><h3>Urgent visits</h3><p>Pain, swelling, or a broken tooth. Call before ten and we will see you the same day when a chair is free.</p><a class="more" href="#contact">About urgent visits</a></div>
       </li></ol>
-      <div class="fees"><h3>Typical fees</h3><table><tbody><tr><th scope="row">Checkup and cleaning</th><td>$118</td></tr><tr><th scope="row">Filling</th><td>$181</td></tr><tr><th scope="row">Crown</th><td>$1,110</td></tr><tr><th scope="row">Urgent visit</th><td>$88</td></tr></tbody></table></div>
+      <div class="fees" id="fees"><h3>Typical fees</h3><table><tbody><tr><th scope="row">Checkup and cleaning</th><td>$118</td></tr><tr><th scope="row">Filling</th><td>$181</td></tr><tr><th scope="row">Crown</th><td>$1,110</td></tr><tr><th scope="row">Urgent visit</th><td>$88</td></tr></tbody></table></div>
     </div>
   </section>
-  <section class="block about">
+  <section class="block about" id="about">
     <div class="wrap about-grid">
       <div><h2>A small practice, on purpose</h2><p>Two dentists and one hygienist. You see the same people each time, and they remember what you told them last time.</p></div>
       <figure class="promise card"><p>No work starts until you have seen the price and said yes.</p><span>Harbor Street Dental</span></figure>
@@ -4290,8 +4290,8 @@ body[data-focus="fees"] .fees { margin-top: 0; }
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap nav">
-    <a class="brand" href="#main">Harbor Street Dental</a>
-    <nav aria-label="Main"><ul><li><a href="#main">Services</a></li><li><a href="#main">First visit</a></li><li><a href="#main">Fees</a></li><li><a href="#main">About</a></li><li><a href="#main">Contact</a></li></ul></nav>
+    <a class="brand" href="mockup.html">Harbor Street Dental</a>
+    <nav aria-label="Main"><ul><li><a href="mockup.html#services">Services</a></li><li><a>First visit</a></li><li><a href="mockup.html#fees">Fees</a></li><li><a href="mockup.html#about">About</a></li><li><a href="#main">Contact</a></li></ul></nav>
     <div class="nav-actions"><a class="phone" href="#contact">555-0117</a><a class="btn btn-primary" href="#contact">Book a visit</a></div>
   </div>
 </header>
@@ -8003,7 +8003,7 @@ body[data-focus="fees"] .fees { margin-top: 0; }
 <header class="site-header">
   <div class="wrap nav">
     <a class="brand" href="#main">Harbor Street Dental</a>
-    <nav aria-label="Main"><ul><li><a href="#main">Services</a></li><li><a href="#main">First visit</a></li><li><a href="#main">Fees</a></li><li><a href="#main">About</a></li><li><a href="#main">Contact</a></li></ul></nav>
+    <nav aria-label="Main"><ul><li><a href="#services">Services</a></li><li><a>First visit</a></li><li><a href="#fees">Fees</a></li><li><a href="#about">About</a></li><li><a href="contact.html">Contact</a></li></ul></nav>
     <div class="nav-actions"><a class="phone" href="#contact">555-0117</a><a class="btn btn-primary" href="#contact">Book a visit</a></div>
   </div>
 </header>
@@ -8047,10 +8047,10 @@ body[data-focus="fees"] .fees { margin-top: 0; }
         <span class="num" aria-hidden="true">03</span>
         <div class="service-body"><h3>Urgent visits</h3><p>Pain, swelling, or a broken tooth. Call before ten and we will see you the same day when a chair is free.</p><a class="more" href="#contact">About urgent visits</a></div>
       </li></ol>
-      <div class="fees"><h3>Typical fees</h3><table><tbody><tr><th scope="row">Checkup and cleaning</th><td>$118</td></tr><tr><th scope="row">Filling</th><td>$181</td></tr><tr><th scope="row">Crown</th><td>$1,110</td></tr><tr><th scope="row">Urgent visit</th><td>$88</td></tr></tbody></table></div>
+      <div class="fees" id="fees"><h3>Typical fees</h3><table><tbody><tr><th scope="row">Checkup and cleaning</th><td>$118</td></tr><tr><th scope="row">Filling</th><td>$181</td></tr><tr><th scope="row">Crown</th><td>$1,110</td></tr><tr><th scope="row">Urgent visit</th><td>$88</td></tr></tbody></table></div>
     </div>
   </section>
-  <section class="block about">
+  <section class="block about" id="about">
     <div class="wrap about-grid">
       <div><h2>A small practice, on purpose</h2><p>Two dentists and one hygienist. You see the same people each time, and they remember what you told them last time.</p></div>
       <figure class="promise card"><p>No work starts until you have seen the price and said yes.</p><span>Harbor Street Dental</span></figure>
@@ -8585,8 +8585,8 @@ body[data-focus="fees"] .fees { margin-top: 0; }
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap nav">
-    <a class="brand" href="#main">Harbor Street Dental</a>
-    <nav aria-label="Main"><ul><li><a href="#main">Services</a></li><li><a href="#main">First visit</a></li><li><a href="#main">Fees</a></li><li><a href="#main">About</a></li><li><a href="#main">Contact</a></li></ul></nav>
+    <a class="brand" href="mockup.html">Harbor Street Dental</a>
+    <nav aria-label="Main"><ul><li><a href="mockup.html#services">Services</a></li><li><a>First visit</a></li><li><a href="mockup.html#fees">Fees</a></li><li><a href="mockup.html#about">About</a></li><li><a href="#main">Contact</a></li></ul></nav>
     <div class="nav-actions"><a class="phone" href="#contact">555-0117</a><a class="btn btn-primary" href="#contact">Book a visit</a></div>
   </div>
 </header>

@@ -136,6 +136,8 @@ export interface MockupInput {
    * `live` (for an exported page): links carry real addresses inside the page.
    */
   links?: 'live' | 'inert';
+  /** File addresses of the two pages, for live links between exported pages. Without them a live link stays inside its page. */
+  pageHrefs?: { home: string; contact: string };
 }
 
 /** Escape text for safe insertion into HTML. Content is always data, never markup. */
@@ -621,7 +623,14 @@ export function renderSmallBusiness(input: MockupInput): string {
   const errorStyle = p.errorState ?? 'inline';
   const summaryError = showError && errorStyle !== 'inline';
   const inlineError = showError && errorStyle !== 'summary';
-  const nav = c.nav.map((n) => `<li><a ${link('#main')}>${t(n)}</a></li>`).join('');
+  // Menu slots are positional (the Brief names them "Menu label 1" to "5"). A slot whose region this page family does not
+  // have gets no address: on an exported page it is a placeholder link, which neither takes focus nor pretends to lead somewhere.
+  const onContact = input.page === 'contact';
+  const homeHref = input.pageHrefs?.home;
+  const section = (id: string): string | null => (onContact ? (homeHref ? `${homeHref}#${id}` : null) : `#${id}`);
+  const navTargets: readonly (string | null)[] = [section('services'), null, c.fees.length > 0 ? section('fees') : null, section('about'), onContact ? '#main' : (input.pageHrefs?.contact ?? '#contact')];
+  const navLink = (target: string | null | undefined): string => (inert ? link('#main') : target ? link(target) : '');
+  const nav = c.nav.map((n, index) => `<li><a ${navLink(navTargets[index])}>${t(n)}</a></li>`).join('').replaceAll('<a >', '<a>');
 
   return `<!doctype html>
 <html lang="en">
@@ -641,7 +650,7 @@ ${SMALL_BUSINESS_CSS}
 <a class="skip" ${link('#main')}>Skip to content</a>
 <header class="site-header">
   <div class="wrap nav">
-    <a class="brand" ${link('#main')}>${t(c.business)}</a>
+    <a class="brand" ${link(onContact && homeHref ? homeHref : '#main')}>${t(c.business)}</a>
     <nav aria-label="Main"><ul>${nav}</ul></nav>
     <div class="nav-actions"><a class="phone" ${link('#contact')}>${t(c.phone)}</a><a class="btn btn-primary" ${link('#contact')}>${t(c.primaryAction)}</a></div>
   </div>
@@ -673,10 +682,10 @@ ${input.page === 'contact' ? `<section class="inner-intro"><div class="wrap"><h1
     <div class="wrap">
       <div class="section-head"><h2>${t(c.servicesTitle)}</h2><p>${t(c.servicesIntro)}</p></div>
       <ol class="service-list">${services}</ol>
-      ${c.fees.length > 0 ? `<div class="fees"><h3>${t(c.feesTitle)}</h3><table><tbody>${fees}</tbody></table></div>` : ''}
+      ${c.fees.length > 0 ? `<div class="fees" id="fees"><h3>${t(c.feesTitle)}</h3><table><tbody>${fees}</tbody></table></div>` : ''}
     </div>
   </section>
-  <section class="block about">
+  <section class="block about" id="about">
     <div class="wrap about-grid">
       <div><h2>${t(c.aboutTitle)}</h2><p>${t(c.aboutBody)}</p></div>
       <figure class="promise card"><p>${t(c.promise)}</p><span>${t(c.business)}</span></figure>
