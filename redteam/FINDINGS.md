@@ -1,5 +1,7 @@
 # Red-team findings
 
+- PR16 name-edit review on `3da23a9` — reproduced in pinned Chromium: appending text after importing a name with a direction control saved only the sanitized display. TopBar now visibly substitutes `�` for each direction control instead of deleting it from the editable value. The disclosure states that editing saves exactly the visible text; unchanged imports retain every original character. This uses the review brief's visible-substitution approach. The regression covers import, append, reload, empty and ordinary edits; previous import and typed-name regressions now require visible replacements. No hidden control is interpreted as instructions or reinserted heuristically.
+
 - M5R-2 — reproduced in Chromium after changing the Brief’s business name and notes: Directions disclosed remaining sample fields, Summary did not. Summary now uses the identical Directions sentence, including the Brief pointer, in its main text rather than consuming picture height. The browser regression navigates both real screens and asserts the full shared wording. The first combined browser attempt exposed a regression-test navigation race (it read the old Brief immediately after clicking); added the destination-heading wait, then completed the full suite. Existing helper tests retain all-sample, mixed, empty and nonmatching-field cases. Final combined checks pass: 2,384 unit tests and all 727 browser tests, exit 0; no timeout or coverage change.
 
 

@@ -887,7 +887,7 @@ export const useStudio = create<StudioState>((set, get) => {
     rename(name) {
       const text = name.slice(0, 120);
       commit({ ...get().project, name: text }, 'name');
-      if (projectNameText(text) !== text) set({ notice: { text: 'Direction-changing formatting marks are hidden when the Studio displays the project name. The saved name is unchanged.' } });
+      if (projectNameText(text) !== text) set({ notice: { text: 'The saved name is unchanged. The project name field shows direction-changing formatting marks as �. Editing the name saves exactly the visible text, including those replacement characters.' } });
     },
 
     setContent(content, field) {

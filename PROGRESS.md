@@ -1,5 +1,13 @@
 # Progress
 
+## PR #16 name-edit review follow-up (2026-11-30)
+
+- Confirmed the starting head was `3da23a9`. Reproduced silent formatting loss in pinned Chromium: appending ` revised` to a name containing U+202E saved `Invoice fdp.exe revised`, deleting the original control. The failing-first browser regression also found no visible replacement in the field.
+- The editable name now shows each direction control as the visible, single-character replacement `�`. Import and reload still preserve the original saved text until an edit. The disclosure explains that editing saves exactly the visible text, including replacements; no invisible stripping or ambiguous reverse decoding occurs. Single-character replacements keep the existing 120-character limit intact. Browser regressions cover append, reload, ordinary text and clearing the field. This supersedes the earlier hidden-input presentation, not verbatim import or storage.
+- Correction to the historical review statement below: GitHub marked Devin Review on `97dfa5e` successful **but its description says “Skipped: resolve merge conflicts to get a review.”** It did not perform a clean-head review. The merge removes that impediment; the head's review and full CI results are reported separately.
+- Final name-edit verification: `npm run check` passes all 2,384 tests in 26 files (39.72s unit phase); full pinned-Chromium `npm run e2e` passes all 728 tests in 27 files (2,989.99s), both exit 0. Logs: `/home/ubuntu/m5-name-edit-check.log` and `/home/ubuntu/m5-name-edit-e2e.log`. The first check caught an unused import, then an existing disclosure assertion caught missing “project name” wording; both were corrected before the final full checks. No limits or coverage changed. This round has browser assertions but no new manual visual inspection.
+- Closure head `3da23a9` Actions run [46490283703](https://github.com/CatCorner22/Devin_Frontend/actions/runs/46490283703) completed successfully: quality, all 27 browser shards and aggregate passed, none skipped/cancelled. Its Devin Review raised the name-edit finding repaired in this follow-up.
+
 ## Current milestone: M6 — proposal only; M5 complete (owner, 2026-11-26)
 
 The owner closed M5 after the independent gate re-check found no blocker and all three re-check findings were repaired. The complete Catalog exit walk covers 28 Steps, 132 Options, 528 Mockup audits and 28 Studio audits with no serious or critical axe violation. This closure supersedes the historical “M5 remains open” records below; those records are retained unchanged.

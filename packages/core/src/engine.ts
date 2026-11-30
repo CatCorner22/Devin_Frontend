@@ -1003,7 +1003,7 @@ function normalize(data: z.infer<typeof projectSchema>, migrated: boolean, omitt
   const skin = !data.skinLayer?.off && data.skin !== undefined && offersSkin(direction, data.skin) ? data.skin : undefined;
   if (data.skin !== undefined && skin === undefined) notes.push(data.skinLayer?.off ? 'The file marks its Skin as off. The Skin name was left out; the saved colors are unchanged.' : 'The file names a Skin that this version of the Studio does not offer for this Direction. The name was left out; the colors are unchanged.');
   const name = data.name;
-  if (projectNameText(name) !== name) notes.push('Direction-changing formatting marks are hidden when the Studio displays the project name. The saved name is unchanged.');
+  if (projectNameText(name) !== name) notes.push('The saved name is unchanged. The project name field shows direction-changing formatting marks as �. Editing the name saves exactly the visible text, including those replacement characters.');
   const project: Project = { schemaVersion: SCHEMA_VERSION, name, template: data.template, a11y: data.a11y, direction, base, params, decisions: Object.fromEntries(decisions), content: data.content, ...(overlays.length > 0 ? { overlays } : {}), ...(skin !== undefined ? { skin } : {}) };
   if (data.skinLayer) {
     const overrides = [...new Set(data.skinLayer.overrides)].filter((id) => findStep(id)?.owns.some((key) => (SKIN_COLOR_KEYS as readonly string[]).includes(key)));
