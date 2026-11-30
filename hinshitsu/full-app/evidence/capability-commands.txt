@@ -1,0 +1,8 @@
+$ date -u +%FT%TZ
+2026-11-30T23:30:58Z
+$ git rev-parse --abbrev-ref HEAD
+devin/1796081405-hinshitsu-full-app
+$ git rev-parse HEAD
+e700cb1de9f0a8c2992fc688a941801bd7a309d2
+$ echo written > /tmp/hin-probe && cat /tmp/hin-probe
+written
