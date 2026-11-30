@@ -58,3 +58,14 @@ Artifacts: evidence/capability-probe.md, evidence/capability-commands.txt, promp
 - Event: start
 
 SKILL.md read: /opt/.devin/plugins_cache/cache/account-upload_user-hinshitsu-c1ff27d2/9d4cbe73a691fdaa8a8958dbfbf8d51742c2be63fd0679b5315429be49141784/skills/hinshitsu-record/SKILL.md, 11152 bytes, SHA-256 4177d39314f3f9c613de9312a2bcfb3026bf328188c254bb5e5dd803ad756f74. Conductor SKILL.md SHA-256 7df73e003a007bf200541911c42a518e8747708e793e387ed120df4c4ebcd260. GLOSSARY.md SHA-256 92b526977fb5d1fc507f934ddba2a5c43144cfbe477c75adba9b7219bb46d599.
+
+### E-7 · 2026-11-30T23:31:56Z · DECISION · ORCHESTRATOR
+
+D-1. The DELIVERABLE is the whole app at commit 8b0932a11155825426e77c21fa6eb6dac2ae5955 (the head of the work for pull request 17), split into 3 WORK UNITS: WU-1 packages/core; WU-2 apps/studio; WU-3 packages/kit, scripts, CI and the records. The RUN FOLDER is hinshitsu/full-app/ on branch devin/1796081405-hinshitsu-full-app, in its own git worktree. No earlier decision of this run exists on this subject (rule 8.4). Cheap to undo: the split may change at S6.
+
+### E-8 · 2026-11-30T23:32:09Z · STAGE · ORCHESTRATOR
+
+- Stage: S2
+- Event: end
+
+Artifacts: FRAMEWORK.md, CONNECTIONS.md, MINDMAP.md, COVERAGE-LEDGER.md, SESSION-STATE.md, reference/GLOSSARY.md, entry E-7.
