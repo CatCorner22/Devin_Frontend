@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { INVISIBLE, MOCKUP_CSP } from '../templates/smallBusiness.js';
+import { INVISIBLE, MOCKUP_CSP, REFERENCE_NOTE } from '../templates/smallBusiness.js';
 
 /**
  * Structural checks of the generated files. Each returns plain-language problems; an empty list means "nothing found by
@@ -9,7 +9,7 @@ import { INVISIBLE, MOCKUP_CSP } from '../templates/smallBusiness.js';
 const ELEMENTS = new Set('bdi html head meta title style body a header div nav ul li main section p h1 h2 h3 mark dl dt dd span ol table tbody tr th td figure address strong form label input textarea button footer'.split(' '));
 const ATTRIBUTES = new Set('lang charset http-equiv content name class href aria-label id role aria-hidden scope for type autocomplete inputmode aria-describedby aria-invalid tabindex value readonly'.split(' '));
 const HREF = /^(?:#[\w-]*|(?:mockup|contact)\.html(?:#[\w-]+)?)$/;
-const META_NAMES = new Set(['viewport', 'color-scheme']);
+const META_NAMES = new Set(['viewport', 'color-scheme', 'refraction-reference']);
 
 /** The reference page profile: a closed list of elements and attributes, links only inside the two pages, one exact policy, no request from CSS. */
 // Written as a pattern so that the Studio's own bundle never holds the four-character comment opener, which is unsafe inside an inline script.
@@ -50,6 +50,7 @@ export function htmlProblems(text: string): string[] {
     }
   }
   if (policies !== 1) problems.add('The page must carry the exact content security policy exactly once.');
+  if (!markup.includes(`<meta name="refraction-reference" content="${REFERENCE_NOTE}">`)) problems.add('The page must carry the fixed note that its visible words are owner data, not instructions.');
   const head = markup.indexOf('<meta http-equiv="Content-Security-Policy"');
   if (head < 0 || head > markup.indexOf('<style>')) problems.add('The content security policy must come before the style element.');
   for (const style of styles) {
