@@ -1,5 +1,9 @@
 # Progress
 
+## M6 unit 5 — exit-test records and final verification (2026-11-30)
+
+The M6 exit test passes: snapshots, token validators and design-file validators, plus the requested full pinned-Chromium browser suite. Final `npm run check` passes 29 files and 2,461 tests (45.96s unit phase), then validates both export bundles and rejects all seven corrupt files plus ten generated corrupt DESIGN/token combinations, exit 0. `npm run audit:deps` passes without exceptions; raw audit has 0 high, 0 critical (9 moderate). Full `PW_CHROMIUM=$HOME/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome npm run e2e`: 28 files, 733 tests pass in 3,155.53s, exit 0; app.js is 1,325 KB against the unchanged 1,600 KB budget. Logs: `/home/ubuntu/m6-final-{check,e2e,audit}.log`. The existing Vite inlineDynamicImports deprecation and large-chunk warnings remain; Node 22.23.5 and the pinned Vite configuration were checked, and no build config or limit changed. Guarantees v1.9 adds an honest receipt separating our tests, independent DTCG/schema implementations, our **not independent** DESIGN.md validator, browser measurements and person-only work. The saving table covers export snapshots, stale/re-export behavior, empty owner data and private download decline/failure/retry with AST-checked test links. FINDINGS records D85's resolved audit block and implementation preflight limits. Final review hardened the corrupt-fixture harness: missing files cannot count as successful rejections, every validator gets valid token context, and a normal unit test runs the validator command so CI's existing unit job checks it too. The living-reference refresh preserves the file's comment-index/bullet-date conventions and reports 69 sections, 14 sources, 50 index terms with no health finding. M6 remains **open** for the three gate reviewers; no M6 waypoint or completion claim, no PR creation and no M7/M8 code. Manual visual inspection of the new Summary surface and owner-only checks remain open.
+
 ## M6 unit 4 — Summary per-file delivery (2026-11-30)
 
 Summary now prepares an immutable eight-file Prescription from committed Decisions, shows byte sizes, downloads files separately through existing `saveFile`, and distinguishes a handover from proof of a disk save. It reports decline/failure, offers exact-text fallback and retry, keeps an existing snapshot after project edits with a visible stale notice, and requires another Export to refresh it. Trusted embedded font data and full existing license/copyright notices travel with the references. No ZIP or external assets. Targeted pinned-Chromium export suite: 1 file, 5 tests pass, exit 0 (6.00s). This covers all eight exact files, unchanged project, empty/hostile content, private saved/declined/failed/retry paths, loaded fonts offline, no scripts/outbound requests, navigation and no serious/critical axe findings on both references. `npm run check`: 28 files, 2,460 tests pass, plus export validators, exit 0 (44.91s unit phase). Initial tests exposed an implicit fallback-label naming issue (repaired with an explicit label) and an incorrect test field name (corrected to the actual `business` field). Full final browser suite and records are next. The new Summary surface is manually visually unverified. M6 remains open.
@@ -34,7 +38,7 @@ D83 now records “Please build all milestones without stopping”: close M5, th
 - Final name-edit verification: `npm run check` passes all 2,384 tests in 26 files (39.72s unit phase); full pinned-Chromium `npm run e2e` passes all 728 tests in 27 files (2,989.99s), both exit 0. Logs: `/home/ubuntu/m5-name-edit-check.log` and `/home/ubuntu/m5-name-edit-e2e.log`. The first check caught an unused import, then an existing disclosure assertion caught missing “project name” wording; both were corrected before the final full checks. No limits or coverage changed. This round has browser assertions but no new manual visual inspection.
 - Closure head `3da23a9` Actions run [46490283703](https://github.com/CatCorner22/Devin_Frontend/actions/runs/46490283703) completed successfully: quality, all 27 browser shards and aggregate passed, none skipped/cancelled. Its Devin Review raised the name-edit finding repaired in this follow-up.
 
-## Current milestone: M6 — proposal only; M5 complete (owner, 2026-11-26)
+## Current milestone: M6 — implementation exit test passed; gate reviews pending
 
 The owner closed M5 after the independent gate re-check found no blocker and all three re-check findings were repaired. The complete Catalog exit walk covers 28 Steps, 132 Options, 528 Mockup audits and 28 Studio audits with no serious or critical axe violation. This closure supersedes the historical “M5 remains open” records below; those records are retained unchanged.
 
@@ -42,7 +46,7 @@ The owner closed M5 after the independent gate re-check found no blocker and all
 - **Still open for the owner's trial:** the person-only floors and manual visual inspection of the explanatory surfaces. Automation does not settle those checks. They remain explicit, like M3's unconfirmed private-page pictures and M4's owner trial; this closure does not close M3's open part or M4.
 - **Single-CPU starvation limit:** the deliberately constrained diagnostic timed out five other aggregate unit sweeps. The two reported slow tests were repaired and passed under the same contention; the full check passed with normal CPU scheduling while a complete catalog browser walk ran. The remaining starvation limit is accepted openly, not a claim of arbitrary-load robustness.
 - Merged base `devin/1795628358-m5-exit-test` without rewriting history. Only `PROGRESS.md` required manual conflict resolution; both branches' records remain. No production code or tests changed from `97dfa5e`.
-- M6 is now current, but no M6 code is authorized or started in this round. [The export design proposal](docs/reference/m6-export-proposal.md) is for owner review before implementation: file contracts, pure module boundaries, data fencing, exact validator candidates and license/maintenance checks, snapshots, delivery and two owner questions. Devin Review on `97dfa5e` finished at 02:23:48 UTC; absent relayed findings, this round will not push before 03:04:38 UTC (30 minutes after the new instruction was read).
+- M6 implementation is authorized by the approved [export proposal](docs/reference/m6-export-proposal.md), D84 (eight files, per-file downloads) and D85 (our DESIGN.md validator, not independent; no Google package). The five unit records above supersede the historical proposal-only status below. M6 must not be marked complete before the gate reviewers.
 
 ## PR #16 combined review round: local verification (2026-11-26)
 
@@ -270,7 +274,7 @@ A fresh session reads this file to learn where the project stands. Update it aft
 
 **What the next session should do first.** CI runs 92 and 93 passed on 2026-11-14 (commits `a6c82ee` and `3908189`), so the main line is green. Read "Next" and "Waiting on the owner" below. If the owner has sent the ten trial answers, turn each named problem into a row in `redteam/FINDINGS.md` and repair the serious ones; M4 then closes on the owner's word and M5 starts with the Brief (the owner's own words in every preview).
 
-## Current work: M6 export design proposal; M4 (Step screen) stays open under D63.
+## Current work: M6 gate preparation after passing the implementation exit test; M4 (Step screen) stays open under D63.
 
 **Why M4 is not complete.** Its exit test has three parts: the owner uses the Studio on the private page; a keyboard-only pass; the owner picks the Studio's own look. The keyboard pass runs as an automated test. The owner's trial has not happened; `docs/trial-guide.md` walks the owner through it in about 25 minutes and asks ten questions. The three major ease-of-use findings that stood in the way were repaired on 2026-11-14 (U2-06 and U3-05 fixed; U2-08 fixed in part, with the rest stated on screen in words). Overlays and research rules belong to M5 in the plan; the owner asked for them early (decision D52), and they were built before M4's exit test.
 
@@ -284,7 +288,7 @@ A fresh session reads this file to learn where the project stands. Update it aft
 | M3 | Exit test met in CI since 2026-11-13 (pixel-difference tests, stored-picture gate). One part still open: nobody has confirmed that the private page shows the embedded pictures. |
 | M4 | In progress. |
 | M5 | Complete by owner acceptance, 2026-11-26: gate re-check has no blocker, all raised findings repaired, Catalog exit test and full CI pass. Person-only floors, explanatory-surface visual inspection and the single-CPU starvation limit remain open as stated above. |
-| M6 | Current: design proposal awaiting owner review; no implementation started. |
+| M6 | Current: eight-file implementation and exit test pass (2,461 unit tests, validators, 733 browser tests). Not complete; three gate reviews and owner-only checks remain. |
 
 ## What exists
 

@@ -96,10 +96,12 @@ export async function runExportValidation() {
     const { exportContext, exportFixtures } = await server.ssrLoadModule('/packages/core/test/export-fixtures.ts');
     const { exportPrescription } = await server.ssrLoadModule('/packages/core/src/index.ts');
     let checked = 0;
+    let firstTokens;
     for (const [name, project] of Object.entries(exportFixtures())) {
       const exported = exportPrescription(project, exportContext);
       if (!exported.ok) throw new Error(JSON.stringify(exported.errors));
       const files = Object.fromEntries(exported.value.files.map((file) => [file.path, file.text]));
+      firstTokens ??= files['tokens.json'];
       await validateTokens(files['tokens.json']);
       validateDesign(files['DESIGN.md'], files['tokens.json']);
       validateTheme(files['shadcn-theme.json']);
@@ -116,8 +118,9 @@ export async function runExportValidation() {
         if (!rejected) throw new Error('Our DESIGN.md validator accepted a corrupt generated fixture.');
       }
       for (const name of ['shape', 'section', 'order', 'reference']) {
+        const corrupt = readFileSync(new URL(`../packages/core/test/fixtures/export-invalid/bad-DESIGN-${name}.md`, import.meta.url), 'utf8');
         let rejected = false;
-        try { validateDesign(readFileSync(new URL(`../packages/core/test/fixtures/export-invalid/bad-DESIGN-${name}.md`, import.meta.url), 'utf8'), files['tokens.json']); } catch { rejected = true; }
+        try { validateDesign(corrupt, files['tokens.json']); } catch { rejected = true; }
         if (!rejected) throw new Error(`Our DESIGN.md validator accepted the corrupt ${name} fixture.`);
       }
       const missingToken = JSON.parse(files['tokens.json']);
@@ -128,8 +131,9 @@ export async function runExportValidation() {
     }
     if (!checked) throw new Error('No export fixtures were validated.');
     for (const [file, validate] of [['bad-tokens.json', validateTokens], ['bad-DESIGN.md', validateDesign], ['bad-shadcn-theme.json', validateTheme]]) {
+      const corrupt = readFileSync(new URL(`../packages/core/test/fixtures/export-invalid/${file}`, import.meta.url), 'utf8');
       let rejected = false;
-      try { await validate(readFileSync(new URL(`../packages/core/test/fixtures/export-invalid/${file}`, import.meta.url), 'utf8')); }
+      try { await validate(corrupt, firstTokens); }
       catch (error) { rejected = true; console.log(`EXPECTED REJECTION ${file}: ${error.message}`); }
       if (!rejected) throw new Error(`The validator accepted ${file}.`);
     }
