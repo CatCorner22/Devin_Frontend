@@ -191,3 +191,7 @@ The DELIVERABLE is the app at the audited commit, plus the repairs this run make
 - Event: end
 
 Artifacts: the ASSUMPTION entry E-14, the CRITERIA entry E-15 (PROPOSED), evidence/browsers-installed.txt.
+
+### E-17 · 2026-11-30T23:34:01Z · CORRECTION · ORCHESTRATOR
+
+Corrects E-14. The commit that A-1 names, 5197fcfc0cacbfe5513f28c917bf4dea934ae084, is an older commit of the branch, produced by a wrong command. The head of the work for pull request 17 at the time of E-14 was e700cb1de9f0a8c2992fc688a941801bd7a309d2 (git rev-parse HEAD in /home/ubuntu/repos/Devin_Frontend). The commit under audit is fixed in the LAUNCH entries.
