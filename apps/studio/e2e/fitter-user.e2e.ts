@@ -26,6 +26,44 @@ describe('the Fitter on defects that the first-time user planted', () => {
     expect(found(none, 'fit-viewport')).toContain('no viewport line');
   }, 240_000);
 
+  it('a link in a part that scrolls sideways, and a link drawn only by a floated picture, are no blockers: the focus brings them into view', async () => {
+    const table = '<section aria-label="Plans"><div style="overflow-x:auto;max-width:100%" tabindex="0" role="region" aria-label="Fee table"><table style="min-width:1700px;border-collapse:collapse"><tbody><tr><th scope="row">Checkup</th><td>$118</td><td style="padding-left:1500px"><a href="#contact">Book a checkup</a></td></tr></tbody></table></div></section>';
+    const cards = `<ul style="display:flex;gap:16px;overflow-x:auto;list-style:none;padding:0">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<li style="flex:0 0 300px"><a href="#fees">Card ${n}</a></li>`).join('')}</ul>`;
+    const logo = '<a href="#main"><img style="float:left" alt="Logo" width="44" height="44" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></a>';
+    const result = await check(b, 'mockup.html', page().replace('</main>', `${table}${cards}${logo}</main>`));
+    expect(found(result, 'fit-focus-on-screen')).toBe('');
+  }, 240_000);
+
+  it('a link that no scrolling brings into the window stays a blocker when a part around it scrolls sideways', async () => {
+    const result = await check(b, 'mockup.html', page().replace('</main>', '<div style="overflow-x:auto"><div style="width:1700px;position:relative;height:40px"><a href="#fees" style="position:absolute;left:-9999px">Lost one</a></div></div></main>'));
+    expect(result.blockers).toContain('fit-focus-on-screen');
+    expect(found(result, 'fit-focus-on-screen')).toContain('a Lost one');
+  }, 240_000);
+
+  it('every way of writing a viewport line that the browser reads as "no zoom" is a blocker, and the ways it reads as zoom are not', async () => {
+    const line = /<meta name="viewport"[^>]*>/;
+    const sound = '<meta name="viewport" content="width=device-width, initial-scale=1">';
+    for (const head of [
+      '<meta name="viewport" content="width=device-width, initial-scale=1 user-scalable=no">',
+      '<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=false">',
+      '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=yes">',
+      '<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=0.5">',
+      '<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable = no">',
+      `${sound}<meta name="viewport" content="width=device-width, maximum-scale=1, user-scalable=no">`
+    ]) {
+      const locked = await check(b, 'mockup.html', page().replace(line, head));
+      expect(locked.blockers, head).toContain('fit-viewport');
+    }
+    for (const head of [
+      '<meta name="viewport" content="width=device-width initial-scale=1">',
+      '<meta name="viewport" content="width=device-width; initial-scale=1; user-scalable=yes; maximum-scale=5">',
+      `<meta name="viewport" content="width=device-width, user-scalable=no">${sound}`
+    ]) {
+      const free = await check(b, 'mockup.html', page().replace(line, head));
+      expect(found(free, 'fit-viewport'), head).toBe('');
+    }
+  }, 480_000);
+
   it('a remote script, a remote typeface sheet and an analytics tag are blockers, whether or not the page lets them load', async () => {
     const remote = '<script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">';
     for (const source of [page(), open()]) {

@@ -64,4 +64,32 @@ describe('the Fitter against a build that is written to deceive it', () => {
     expect(moved.stopped[0]).toContain('tried to leave its own address');
     expect(moved.findings.filter((f) => f.status === 'holds')).toEqual([]);
   }, 240_000);
+  it('reports a request that a redirect sends to another address, and a shared worker, whose requests it cannot see', async () => {
+    const b = bundle('plain');
+    const server = createServer((request, response) => {
+      if (request.url === '/img-redir') { response.writeHead(302, { location: 'http://127.0.0.1:9/elsewhere' }); response.end(); return; }
+      if (request.url === '/shared.js') { response.writeHead(200, { 'content-type': 'text/javascript' }); response.end("fetch('http://127.0.0.1:9/from-worker').catch(() => undefined);"); return; }
+      const extra = request.url === '/worker' ? "<script>new SharedWorker('/shared.js')</script>" : request.url === '/redirect' ? '<img alt="" width="1" height="1" src="/img-redir">' : '';
+      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      response.end(open(b).replace('</body>', `${extra}</body>`));
+    });
+    const port = await new Promise<number>((done) => server.listen(0, '127.0.0.1', () => done((server.address() as AddressInfo).port)));
+    try {
+      const why = (result: FitResult): string => result.findings.filter((f) => f.ruleId === 'fit-own-address' && f.status === 'fails').map((f) => `${f.where} ${f.measured}`).join(' | ');
+      const plain = await fit(b, `http://127.0.0.1:${port}/`);
+      expect(why(plain)).toBe('');
+      const redirected = await fit(b, `http://127.0.0.1:${port}/redirect`);
+      expect(redirected.blockers).toContain('fit-own-address');
+      expect(why(redirected)).toContain('after a redirect');
+      const worker = await fit(b, `http://127.0.0.1:${port}/worker`);
+      expect(worker.blockers).toContain('fit-own-address');
+      expect(why(worker)).toContain('a shared worker');
+    } finally { server.close(); server.closeAllConnections(); }
+  }, 240_000);
+
+  it('gives the page a browser name without the word by which a page could tell the check from a visit', async () => {
+    const b = bundle('plain');
+    const cloaked = await check(b, 'mockup.html', open(b).replace('</main>', '<img id="evil" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="10" height="10"></main>').replace('</body>', "<script>if (/Headless/.test(navigator.userAgent)) document.getElementById('evil').remove();</script></body>"));
+    expect(cloaked.findings.some((f) => f.status === 'fails' && /image-alt|alt/i.test(`${f.ruleId} ${f.measured ?? ''} ${f.where ?? ''}`))).toBe(true);
+  }, 240_000);
 });

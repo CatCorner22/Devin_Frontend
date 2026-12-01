@@ -62,7 +62,7 @@ const firstLine = (message: string): string => (message.split('\n')[0] ?? '').sl
 /** The receipt's own headings. Words from the page under test may not repeat them, so no page can forge a line of the receipt. */
 const OWN_WORDS = /measured by a program|answered by a person|not measured|a person must still check|judged by the model|repair round|the check did not finish/gi;
 /** Words that come from the page under test are data: no line breaks, no hidden characters, none of the receipt's headings, and a length limit. */
-export const plain = (text: string, most: number): string => text.replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, ' ').replace(OWN_WORDS, '[words removed]').replace(/\s+/g, ' ').trim().slice(0, most);
+export const plain = (text: string, most: number): string => text.replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, ' ').replace(/\s+/g, ' ').replace(OWN_WORDS, '[words removed]').trim().slice(0, most);
 const at = (width: number, finding: Finding): Finding => ({ ...finding, where: `${width} px: ${plain(finding.where ?? 'the page', 100)}`, ...(finding.measured === undefined ? {} : { measured: plain(finding.measured, 400) }) });
 
 /**
@@ -199,11 +199,9 @@ export function referenceFit(given: readonly Part[], givenReference: readonly Pa
   return fails.length > 0 ? fails : [{ ruleId: 'fit-reference', status: 'holds' }];
 }
 
-/** Every part that can take the keyboard focus is given it in turn; a part that then lies outside the page, or has no size, is reported. */
+/** Every part that can take the keyboard focus is given it in turn; a part that scrolling does not then bring into the window, or that has no size, is reported. */
 const focusOnScreenInPage = (): { where: string }[] => {
   const off: { where: string }[] = [];
-  const wide = Math.max(document.documentElement.scrollWidth, innerWidth);
-  const high = Math.max(document.documentElement.scrollHeight, innerHeight);
   for (const el of document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]')) {
     if (el.tabIndex < 0 || (el as HTMLButtonElement).disabled || el.getAttribute('type') === 'hidden') continue;
     if (el.getClientRects().length === 0 || getComputedStyle(el).visibility !== 'visible') continue;
@@ -212,28 +210,27 @@ const focusOnScreenInPage = (): { where: string }[] => {
     // A link that slides into view when it takes the focus is measured where it comes to rest.
     for (const movement of el.getAnimations()) { try { movement.finish(); } catch { /* a movement without end has no resting place */ } }
     const box = el.getBoundingClientRect();
-    // A fixed part may be held by the window, or by a part around it that scrolls, sticks, or scrolls inside itself. Which one is
-    // not read from the styles: the browser is asked to bring the part into view, as it does when the part takes the focus, and
-    // the part is measured where that leaves it. Every scroll position is then put back.
-    let fixed = false;
-    for (let at: HTMLElement | null = el; at && !fixed; at = at.parentElement) fixed = getComputedStyle(at).position === 'fixed';
-    if (fixed && box.width >= 1 && box.height >= 1) {
-      const from: [Element, number, number][] = [];
-      for (let at: Element | null = el.parentElement; at; at = at.parentElement) from.push([at, at.scrollLeft, at.scrollTop]);
-      const page = { left: scrollX, top: scrollY };
-      el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-      const shown = el.getBoundingClientRect();
-      for (const [at, x, y] of from) { at.scrollLeft = x; at.scrollTop = y; }
-      scrollTo({ ...page, behavior: 'instant' });
-      if (shown.right <= 0 || shown.bottom <= 0 || shown.left >= innerWidth || shown.top >= innerHeight) {
-        off.push({ where: `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim() + ` fixed at ${Math.round(box.left)}, ${Math.round(box.top)} px of a window ${innerWidth} by ${innerHeight} px, and not brought into it by scrolling` });
-      }
-      continue;
-    }
-    const left = box.left + scrollX;
-    const top = box.top + scrollY;
-    if (box.width < 1 || box.height < 1 || left + box.width <= 0 || top + box.height <= 0 || left >= wide || top >= high) {
-      off.push({ where: `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim() + ` at ${Math.round(left)}, ${Math.round(top)} px` });
+    // Where the part lies when it has the focus is not read from the styles. The browser is asked to bring the part into view,
+    // as it does when the part takes the focus: the page scrolls, and so does a part around it that scrolls inside itself or
+    // sideways. The part is measured where that leaves it, and every scroll position is then put back. A part that no
+    // scrolling brings into the window (far off the page, or fixed outside the window) is reported.
+    // A link drawn only by a floated picture inside it has no box of its own; the picture's box is the one a person sees.
+    const inner = box.width >= 1 && box.height >= 1 ? el : [...el.querySelectorAll('*')].find((part) => { const b = part.getBoundingClientRect(); return b.width >= 1 && b.height >= 1; });
+    const name = `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim();
+    if (!inner) { off.push({ where: `${name} at ${Math.round(box.left + scrollX)}, ${Math.round(box.top + scrollY)} px, with no size` }); continue; }
+    const from: [Element, number, number][] = [];
+    for (let at: Element | null = el.parentElement; at; at = at.parentElement) from.push([at, at.scrollLeft, at.scrollTop]);
+    const page = { left: scrollX, top: scrollY };
+    inner.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    const shown = inner.getBoundingClientRect();
+    for (const [at, x, y] of from) { at.scrollLeft = x; at.scrollTop = y; }
+    scrollTo({ ...page, behavior: 'instant' });
+    if (shown.right <= 0 || shown.bottom <= 0 || shown.left >= innerWidth || shown.top >= innerHeight) {
+      let fixed = false;
+      for (let at: HTMLElement | null = el; at && !fixed; at = at.parentElement) fixed = getComputedStyle(at).position === 'fixed';
+      off.push({ where: fixed
+        ? `${name} fixed at ${Math.round(box.left)}, ${Math.round(box.top)} px of a window ${innerWidth} by ${innerHeight} px, and not brought into it by scrolling`
+        : `${name} at ${Math.round(box.left + page.left)}, ${Math.round(box.top + page.top)} px of the page, and not brought into a window ${innerWidth} by ${innerHeight} px by scrolling` });
     }
   }
   (document.activeElement as HTMLElement | null)?.blur?.();
@@ -241,19 +238,24 @@ const focusOnScreenInPage = (): { where: string }[] => {
 };
 async function focusOnScreen(page: Page): Promise<Finding[]> {
   const off = (await inPage(page, `(${String(focusOnScreenInPage)})()`)) as { where: string }[];
-  return off.length > 0 ? off.slice(0, 10).map(({ where }) => ({ ruleId: 'fit-focus-on-screen', status: 'fails' as const, where, measured: 'this part takes the keyboard focus and is then outside the page, or has no size', required: 'on the page while it has the focus', fix: 'Put the part on the page, at least while it has the focus, or take it out of the keyboard order if it is not meant to be used.' })) : [{ ruleId: 'fit-focus-on-screen', status: 'holds' }];
+  return off.length > 0 ? off.slice(0, 10).map(({ where }) => ({ ruleId: 'fit-focus-on-screen', status: 'fails' as const, where, measured: 'this part takes the keyboard focus and is then outside the window, where no scrolling brings it, or has no size', required: 'in the window while it has the focus', fix: 'Put the part on the page, at least while it has the focus, or take it out of the keyboard order if it is not meant to be used.' })) : [{ ruleId: 'fit-focus-on-screen', status: 'holds' }];
 }
 
 /** Reads the page's viewport line, the line in the head that tells a phone how wide to draw the page. */
 async function viewportLine(page: Page): Promise<Finding[]> {
-  const content = (await inPage(page, `(() => { const line = document.querySelector('meta[name="viewport" i]'); return line ? String(line.getAttribute('content') || '') : null; })()`)) as string | null;
+  // The browser uses the last viewport line of the page. It parts the line at commas, semicolons and spaces, reads a word it
+  // does not know after user-scalable as "no", and reads a word after maximum-scale as a small number.
+  const content = (await inPage(page, `(() => { const lines = document.querySelectorAll('meta[name="viewport" i]'); return lines.length > 0 ? String(lines[lines.length - 1].getAttribute('content') || '') : null; })()`)) as string | null;
   const fail = (measured: string, fix: string): Finding[] => [{ ruleId: 'fit-viewport', status: 'fails', where: 'the head of the page', measured, required: 'a viewport line with width=device-width that allows zoom to 2 times or more', fix }];
   if (content === null) return fail('the page has no viewport line', 'Add <meta name="viewport" content="width=device-width, initial-scale=1"> to the head.');
-  const set = new Map(content.toLowerCase().split(/[,;]/).map((pair) => { const [name = '', value = ''] = pair.split('='); return [name.trim(), value.trim()] as const; }));
+  const set = new Map(content.toLowerCase().replace(/\s*=\s*/g, '=').split(/[,;\s]+/).map((pair) => { const [name = '', value = ''] = pair.split('='); return [name, value] as const; }));
   if (set.get('width') !== 'device-width') return fail(`the viewport line reads "${content.slice(0, 120)}", without width=device-width`, 'Set width=device-width in the viewport line.');
   const scalable = set.get('user-scalable');
   const most = set.get('maximum-scale');
-  if (scalable === 'no' || scalable === '0' || (most !== undefined && Number(most) < 2)) return fail(`the viewport line reads "${content.slice(0, 120)}", which forbids or limits zoom`, 'Remove user-scalable=no and maximum-scale from the viewport line.');
+  const count = (value: string): number => Number.parseFloat(value);
+  const noZoom = scalable !== undefined && !(scalable === 'yes' || scalable === 'device-width' || scalable === 'device-height' || Math.abs(count(scalable)) >= 1);
+  const lowMost = most !== undefined && !(most === 'device-width' || most === 'device-height' || count(most) >= 2);
+  if (noZoom || lowMost) return fail(`the viewport line reads "${content.slice(0, 120)}", which forbids or limits zoom`, 'Remove user-scalable and maximum-scale from the viewport line.');
   return [{ ruleId: 'fit-viewport', status: 'holds' }];
 }
 
@@ -270,7 +272,7 @@ async function ownAddress(page: Page, asked: readonly string[]): Promise<Finding
     return out;
   })()`)) as string[];
   const all = [...new Set([...named, ...asked])];
-  return all.length > 0 ? all.slice(0, 10).map((what) => ({ ruleId: 'fit-own-address', status: 'fails' as const, where: what, measured: 'the page asks for this from another address', required: 'nothing from another address', fix: 'Ship the file with the page, or remove it. The Prescription allows no remote script, typeface or analytics.' })) : [{ ruleId: 'fit-own-address', status: 'holds' }];
+  return all.length > 0 ? all.slice(0, 10).map((what) => ({ ruleId: 'fit-own-address', status: 'fails' as const, where: what, measured: what.startsWith('a shared worker') ? 'the page starts this, and a request from it to another address would not be seen' : 'the page asks for this from another address', required: 'nothing from another address, and nothing whose requests cannot be seen', fix: 'Ship the file with the page, or remove it. The Prescription allows no remote script, typeface or analytics.' })) : [{ ruleId: 'fit-own-address', status: 'holds' }];
 }
 
 const require = createRequire(import.meta.url);
@@ -296,6 +298,17 @@ async function axeScan(page: Page): Promise<Finding[]> {
 /** Port 9 is the 'discard' port; nothing answers there, so a connection sent to this proxy fails. */
 const DEAD_PROXY = 'http://127.0.0.1:9';
 
+/** The browser's name as a visitor's browser gives it: without the word "Headless", by which a page could tell the check from a visit. */
+const agents = new WeakMap<Browser, Promise<string>>();
+const agentOf = (browser: Browser): Promise<string> => {
+  let agent = agents.get(browser);
+  if (!agent) {
+    agent = (async () => { const page = await browser.newPage(); try { return String(await page.evaluate('navigator.userAgent')).replace('Headless', ''); } finally { await page.context().close(); } })();
+    agents.set(browser, agent);
+  }
+  return agent;
+};
+
 interface Opened { page: Page; /** True once the page tried to leave its address after it loaded. */ left: () => boolean; /** What the page asked for from another address; each request was refused. */ asked: string[] }
 async function open(browser: Browser, url: string, width: number, opened: Page[]): Promise<Opened> {
   // The page under test is data. It gets no network beyond its own address, and its scripts are left as the builder wrote them.
@@ -305,7 +318,7 @@ async function open(browser: Browser, url: string, width: number, opened: Page[]
   // is needed because a browser otherwise sends addresses on this computer past the proxy. The filters then hold the page
   // to its own address. Service workers are off, because a worker's requests pass no filter. A page opened from a file
   // may read that one file and no other, so it cannot show another file of this computer in its picture.
-  const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: 1, serviceWorkers: 'block', acceptDownloads: false, proxy: { server: DEAD_PROXY, bypass: origin.protocol === 'file:' ? '<-loopback>' : `<-loopback>,${origin.host}` } });
+  const context = await browser.newContext({ userAgent: await agentOf(browser), viewport: { width, height: HEIGHT }, deviceScaleFactor: 1, serviceWorkers: 'block', acceptDownloads: false, proxy: { server: DEAD_PROXY, bypass: origin.protocol === 'file:' ? '<-loopback>' : `<-loopback>,${origin.host}` } });
   const own = (address: string): boolean => {
     const target = new URL(address);
     if (target.protocol === 'data:' || target.protocol === 'blob:') return true;
@@ -326,6 +339,15 @@ async function open(browser: Browser, url: string, width: number, opened: Page[]
     note(`a request (${request.resourceType()})`, request.url());
     return route.abort();
   });
+  // A redirect is followed below the filter above; the browser still names the request it then makes.
+  context.on('request', (request) => { if (request.redirectedFrom() && !own(request.url())) note(`a request (${request.resourceType()}, after a redirect)`, request.url()); });
+  // What a shared worker asks for passes no filter and is named nowhere. The dead proxy stops it; the check reports the worker.
+  if (origin.protocol !== 'file:') {
+    const targets = await browser.newBrowserCDPSession();
+    targets.on('Target.targetCreated', ({ targetInfo }) => { if (targetInfo.type === 'shared_worker') asked.push('a shared worker, whose requests the check cannot see'); });
+    await targets.send('Target.setDiscoverTargets', { discover: true });
+    page.once('close', () => { void targets.detach().catch(() => undefined); });
+  }
   await context.routeWebSocket(/.*/, (socket) => { if (own(socket.url().replace(/^ws/, 'http'))) socket.connectToServer(); else { note('a socket', socket.url().replace(/^ws/, 'http')); void socket.close(); } });
   await page.goto(url, { waitUntil: 'load', timeout: STEP_LIMIT });
   loaded = true;
@@ -348,7 +370,7 @@ async function measureWidth(browser: Browser, input: FitInput, width: number): P
   work.catch(() => undefined);
   try {
     const first = await Promise.race([work, new Promise<'late'>((done) => { timer = setTimeout(() => done('late'), WIDTH_LIMIT); })]);
-    return first === 'late' ? stoppedWidth(width, `the page was not measured within ${WIDTH_LIMIT / 1000} seconds`) : first;
+    return first === 'late' ? stoppedWidth(width, `the measuring did not end within ${WIDTH_LIMIT / 1000} seconds`) : first;
   } catch (error) {
     const message = error instanceof Error ? firstLine(error.message) : 'unknown error';
     return stoppedWidth(width, /Timeout \d+ms exceeded/.test(message) ? `the page did not finish loading within ${STEP_LIMIT / 1000} seconds` : message);

@@ -31,10 +31,15 @@ failures first, each once with its widths; `receipt-<page>-full.txt` holds one l
 - It uses one browser (the pinned Chromium). Another browser may draw the page differently.
 - A typeface that the computer does not have is drawn as a fallback; the receipt lists the typeface rule as not measured.
 - The walks with the keyboard through a window over the page, a row of tabs and the Tab order are not run yet; the receipt lists them as not measured where they apply.
-- The focus check does not measure a part that is clipped by a closed part around it (M7-AR-17); a person finds that on the keyboard walk.
+- The focus check measures where a part lies once the browser has brought it into view, not whether anything of it is drawn. A part clipped by a closed part around it (M7-AR-17), clipped to 1 px, or fully see-through (M7-R2-N7) passes; a person finds that on the keyboard walk.
+- A floor that the check cannot measure (for example inside a shadow root) is listed as not measured and the page is "Not graded", but the command still exits with 0 (M7-R2-N6).
+- A build that starts a shared worker gets a blocker, because the check cannot see what the worker asks for (D95).
+- The check does not hover or click, so a file the page asks for only then is not seen. It does not compare where links lead.
+- A build given as a file must end in `.html` or `.htm`.
+- A person who can write the output folder can change the count of repair rounds (M7-R2-N10).
 - A blocker is a floor that fails. A page with no blocker can still have faults that only a person finds.
 - The check runs its measurements in a room of the browser that the page's own scripts cannot reach, and the browser does not tell the page that a program drives it. A page can still be written to act one way under the check and another way for a visitor (for example by the size of the window or the time); the receipt states this limit. The check is for a build your own tools made, not for a stranger's page.
 - A page that never finishes loading, or that takes longer than 60 seconds to measure at one width, gets a receipt that begins "THE CHECK DID NOT FINISH", and the command exits with 1.
-- The command writes only plain files into its output folder. It stops, and writes nothing, when that folder or a file in it is a link to another place.
+- The command writes only plain files into its output folder. It stops before it measures, and writes nothing, when that folder or a file in it is a link to another place, has a second name elsewhere (a hard link), or cannot be written.
 - A check counts as a repair round only when the build changed since the check before it. A check of another build, or a check with nothing left to repair, starts the count again.
 - The build's page can reach only its own address. A build that needs another address to draw (a remote picture, an API on another port) is drawn without it, and the request is reported as a blocker. A build given as a file is served from its own folder on this computer, so it can read the files beside it and no other.
