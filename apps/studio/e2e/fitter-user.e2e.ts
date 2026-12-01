@@ -83,6 +83,11 @@ describe('the Fitter on defects that the first-time user planted', () => {
     expect(found(result, 'fit-focus-on-screen')).toBe('');
   }, 240_000);
 
+  it('the same link inside a part that only answers size queries stays fixed to the window, and is a blocker', async () => {
+    const result = await check(b, 'mockup.html', page().replace('</main>', '<div style="container-type:inline-size"><a href="#fees" style="position:fixed;left:20px;top:3000px">Queried below</a></div></main>'));
+    expect(found(result, 'fit-focus-on-screen')).toContain('a Queried below fixed at');
+  }, 240_000);
+
   it('a wrong title and a wrong background are reported in the same check', async () => {
     const result = await check(b, 'mockup.html', page().replace(/<title>[^<]*<\/title>/, '<title>Untitled</title>').replace('</head>', '<style>body{background:var(--accent-soft) !important}</style></head>'));
     expect(found(result, 'fit-reference')).toContain('title Untitled');

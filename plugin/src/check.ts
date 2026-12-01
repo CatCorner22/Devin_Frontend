@@ -212,16 +212,19 @@ const focusOnScreenInPage = (): { where: string }[] => {
     // A link that slides into view when it takes the focus is measured where it comes to rest.
     for (const movement of el.getAnimations()) { try { movement.finish(); } catch { /* a movement without end has no resting place */ } }
     const box = el.getBoundingClientRect();
-    // A part fixed to the window does not move when the page scrolls, so it must lie inside the window itself.
-    // A fixed part inside a part that is transformed, filtered or contained is held by that part and scrolls with it.
+    // A part fixed to the window does not move when the page scrolls, so it must lie inside the window itself. Whether a fixed
+    // part is held by the window or by a part around it is measured, not read from the styles: the page is scrolled a little.
     let fixed = false;
-    for (let at: HTMLElement | null = el; at; at = at.parentElement) {
-      const style = getComputedStyle(at);
-      if (!fixed) { fixed = style.position === 'fixed'; continue; }
-      const holds = style.transform !== 'none' || style.perspective !== 'none' || style.filter !== 'none' || style.backdropFilter !== 'none'
-        || style.translate !== 'none' || style.rotate !== 'none' || style.scale !== 'none' || style.containerType !== 'normal'
-        || /transform|perspective|filter|translate|rotate|scale/.test(style.willChange) || /paint|layout|strict|content/.test(style.contain);
-      if (holds) { fixed = false; break; }
+    for (let at: HTMLElement | null = el; at && !fixed; at = at.parentElement) fixed = getComputedStyle(at).position === 'fixed';
+    if (fixed) {
+      const from = scrollY;
+      const room = document.documentElement.scrollHeight - innerHeight;
+      const to = from + 100 <= room ? from + 100 : Math.max(0, from - 100);
+      if (to !== from) {
+        scrollTo({ top: to, behavior: 'instant' });
+        fixed = Math.abs(el.getBoundingClientRect().top - box.top) < 0.5;
+        scrollTo({ top: from, behavior: 'instant' });
+      }
     }
     if (fixed && box.width >= 1 && box.height >= 1 && (box.right <= 0 || box.bottom <= 0 || box.left >= innerWidth || box.top >= innerHeight)) {
       off.push({ where: `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim() + ` fixed at ${Math.round(box.left)}, ${Math.round(box.top)} px of a window ${innerWidth} by ${innerHeight} px` });
