@@ -8,6 +8,16 @@
 
 **What can go wrong with this file.** It can fall behind the code. The drift and truth auditor checks it at each review; a unit guard parses the named files and requires every linked title or explicit title template to exist word for word.
 
+## Prescription downloads (M6)
+
+Export does not replace any saved copy. It snapshots committed Decisions, not the current unpicked comparison. The eight files are separate from the Studio project file; they cannot be reopened as a project. Sizes count UTF-8 bytes. A browser handover cannot prove a disk save.
+
+| Event | What must happen | Test |
+|---|---|---|
+| Export, download eight files, then edit the project | Preserve the project and exact prepared files; flag the stale snapshot; refresh only on another Export | [Prescription: downloads eight exact snapshot files without changing the project and renders both pages offline without scripts or outbound requests, with axe](../../apps/studio/e2e/export-prescription.e2e.ts#test=Prescription%3A%20downloads%20eight%20exact%20snapshot%20files%20without%20changing%20the%20project%20and%20renders%20both%20pages%20offline%20without%20scripts%20or%20outbound%20requests%2C%20with%20axe) |
+| Private download declines or fails | Report no handover, keep the snapshot for retry, expose exact text when unavailable; never mutate the project | [Prescription: private download ${outcome} is reported honestly and can be retried](../../apps/studio/e2e/export-prescription.e2e.ts#test=Prescription%3A%20private%20download%20%24%7Boutcome%7D%20is%20reported%20honestly%20and%20can%20be%20retried) |
+| Owner fields are empty | Preserve empty data; do not fill it with sample words | [Prescription: empty owner fields still download as empty data](../../apps/studio/e2e/export-prescription.e2e.ts#test=Prescription%3A%20empty%20owner%20fields%20still%20download%20as%20empty%20data) |
+
 ## The five situations of a tab
 
 | Situation | What it means | What the status line says |

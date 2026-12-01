@@ -411,7 +411,7 @@ function elevationTokens(p: DesignParams, pal: Palette): Record<string, string> 
         '--page-atmo': `radial-gradient(ellipse 50% 42% at 12% 22%, ${toCssAlpha(pal.accent, dark ? 0.3 : 0.2)}, transparent 70%), radial-gradient(ellipse 46% 40% at 88% 68%, ${toCssAlpha(p.colorStrategy === 'duo' ? pal.accent2 : shiftH(pal.accent, 48), dark ? 0.26 : 0.17)}, transparent 70%)`,
       };
     default:
-      return { ...base, '--card-bg': toCss(pal.surface), '--card-border': hairline, '--card-border-w': `${p.borderWeight}px`, '--card-shadow': 'none', '--control-shadow': 'none' };
+      return { ...base, '--card-bg': toCss(pal.surface), '--card-border': hairline, '--card-border-w': `${round(p.borderWeight, 4)}px`, '--card-shadow': 'none', '--control-shadow': 'none' };
   }
 }
 
@@ -633,11 +633,11 @@ function shapeTokens(p: DesignParams): Record<string, string> {
   // called it "fully round" (code review of 2026-11-13, finding "engine 4").
   const pill = p.radius > RADIUS_SLIDER_TOP;
   return {
-    '--radius-control': pill ? '999px' : `${p.radius}px`,
+    '--radius-control': pill ? '999px' : `${round(p.radius, 4)}px`,
     // Outer boxes round a little more than the controls inside them, so nested corners look parallel.
     '--radius-surface': pill ? '28px' : `${Math.round(p.radius * 1.5)}px`,
     '--radius-small': pill ? '999px' : `${Math.round(p.radius * 0.5)}px`,
-    '--border-w': `${p.borderWeight}px`,
+    '--border-w': `${round(p.borderWeight, 4)}px`,
     '--control-border-w': `${Math.max(p.borderWeight, 1)}px`,
     '--focus-w': p.focusStyle === 'double' ? '6px' : p.focusStyle === 'dashed' ? '4px' : '3px',
     '--focus-style': p.focusStyle === 'dashed' ? 'dashed' : p.focusStyle === 'double' ? 'double' : 'solid',

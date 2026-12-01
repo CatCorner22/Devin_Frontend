@@ -13,3 +13,4 @@ export * from './catalog/overlays.js';
 export * from './catalog/researchRules.js';
 export * from './catalog/words.js';
 export * from './templates/smallBusiness.js';
+export * from './exporters/index.js';

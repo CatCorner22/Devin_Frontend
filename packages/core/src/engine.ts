@@ -12,7 +12,10 @@ import { A11Y_PROFILES, BEHAVIOR_DEFAULTS, DEFAULT_PARAMS, PARAM_RANGES, PARAM_V
 import { SAMPLE_CONTENT, type SiteContent } from './templates/smallBusiness.js';
 import { deriveTokens, type DerivedTokens } from './tokens.js';
 
-/** The version of the saved-project shape. Raise it on every change of shape, and add a migration and a fixture file for the old shape. */
+/**
+ * The version of the saved-project shape. Raise it when a file of the old shape can no longer be read as it stands, and add a
+ * migration and a fixture file for the old shape. A new optional field whose absence means its default does not raise it (D90).
+ */
 export const SCHEMA_VERSION = 2;
 
 /**
@@ -448,12 +451,17 @@ export function setOverlay(project: Project, overlayId: string, on: boolean): Pr
 }
 
 export const REASON_MAX = 280;
+/**
+ * A reason cut to the limit. Cutting never leaves a trailing space or half of a character pair, so reading a saved project
+ * a second time changes nothing (second M6 re-check, F-3).
+ */
+const clipReason = (trimmed: string): string => trimmed.slice(0, REASON_MAX).replace(/[\uD800-\uDBFF]$/, '').trimEnd();
 
 /** Record the owner's reason for a Decision. An empty reason removes it. */
 export function setReason(project: Project, stepId: string, reason: string): Project {
   const decision = project.decisions[mustStep(stepId).id];
   if (!decision) throw new Error('This Step has no Decision yet.');
-  const text = reason.trim().slice(0, REASON_MAX);
+  const text = clipReason(reason.trim());
   const { reason: _old, ...rest } = decision;
   return { ...project, decisions: { ...project.decisions, [stepId]: text ? { ...rest, reason: text } : rest } };
 }
@@ -981,7 +989,7 @@ function normalize(data: z.infer<typeof projectSchema>, migrated: boolean, omitt
     // Catalog after the owner picked then counted as rejected, though the owner never saw it (round 3).
     const rejected = [...new Set(d.rejected)].filter((id) => optionIds.includes(id) && id !== optionId && !(d.kind === 'picked' && id === d.optionId));
     const fullReason = d.reason?.trim();
-    const reason = fullReason?.slice(0, REASON_MAX);
+    const reason = fullReason === undefined ? undefined : clipReason(fullReason);
     if (fullReason !== undefined && fullReason.length > REASON_MAX) shortened++;
     decisions.push([key, { stepId: key, optionId, kind, rejected, values: ownedValues(step, params), at: ISO_TIME.test(d.at) && !Number.isNaN(Date.parse(d.at)) ? d.at : UNKNOWN_TIME, ...(reason ? { reason } : {}) }]);
   }

@@ -6,6 +6,7 @@ import { Component, useDeferredValue, useEffect, useMemo, useRef, useState } fro
 import { BriefView } from './Brief';
 import { SkinControl } from './SkinControl';
 import { CraftFloors } from './CraftFloors';
+import { ExportPrescription } from './ExportPrescription';
 import { LICENSE_TEXTS, MIT_COPYRIGHT_PLACEHOLDER, NOTICES } from './notices.generated';
 import { copyText, fileNameFor, probePreviews, readBackups, removeBackup, saveFile, storedProjectText, type KeptCopy } from './platform';
 import { LargePreview, PreviewPageControl, Thumbnail, mockupHtml, tokensFor } from './preview';
@@ -393,7 +394,7 @@ function DirectionsView(): React.JSX.Element {
         <p className="eyebrow">Start here</p>
         <h1 ref={heading} tabIndex={-1}>Pick a Direction: a complete starting look</h1>
         <p className="teach">
-          The Studio helps you decide how a website looks and feels, one small decision at a time. Today you leave with a project file that holds your Decisions. A later version will turn them into exact instructions for an AI coding tool.
+          The Studio helps you decide how a website looks and feels, one small decision at a time. Today you leave with a project file that holds your Decisions and, from the Summary screen, a Prescription: exact instructions and design values for an AI coding tool. A later version will add the Fitter, which checks what that tool builds.
         </p>
         <p className="teach">
           First pick a Direction below. Then {STEPS.length} short Steps let you change one thing at a time, like an eye exam: “which is better, 1 or 2?” You can stop at any point; the line under the top bar says whether your work is saved.
@@ -1001,9 +1002,10 @@ function SummaryView(): React.JSX.Element {
           You have decided {decided} of {STEPS.length} Steps. This project started from {directionName(s.project, s.generated)}; a Step you have not decided keeps the value it started with.
         </p>
         <p className="teach">
-          <strong>What works today:</strong> you can download the project file and open it here later. <strong>What does not exist yet:</strong> the instructions for an AI coding tool, the files of exact design values, and the reference page. They arrive in a later version of the Studio.
+          <strong>What works today:</strong> download the project file to reopen your work here, or export a Prescription for a coding tool. <strong>What does not exist yet:</strong> the Fitter that builds and measures a website from that Prescription.
         </p>
         <SkinControl />
+        <ExportPrescription project={s.project} />
         <section aria-labelledby="file-heading">
           <h2 id="file-heading">Project file</h2>
           <div className="actions">

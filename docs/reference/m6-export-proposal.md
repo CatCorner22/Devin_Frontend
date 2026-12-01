@@ -1,4 +1,6 @@
-# M6 export proposal — for owner review, not implemented
+# M6 export proposal — historical: written for review on 2026-11-26, implemented from 2026-11-30
+
+> **Status, 2026-11-30.** The text below is the proposal as written before any code. M6 is now built from it, with the changes recorded in D84 (eight files, including `contact.html`; per-file downloads) and D85 (our own DESIGN.md validator). Where the code differs, the code and `DECISIONS.md` govern. Sentences that say the proposal "does not implement" code describe the day it was written.
 
 Read against PLAN 4.4, the M6 exit test, CLAUDE.md, D9, D39, D66 and D72–D80. Checked on 2026-11-26. M6 is current, but this proposal does not authorize or implement its code.
 

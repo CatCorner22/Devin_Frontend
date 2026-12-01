@@ -961,7 +961,8 @@ describe('Studio: a stopped save stays answerable, and no tab loses its work to 
     expect(await hold.innerText()).toContain('Whichever you choose, the Studio first keeps the other copy');
     await page.locator('#project-name').fill('Work in this tab that matters');
     await settle(page);
-    await hold.getByRole('button', { name: 'Reload to see the other copy' }).click();
+    // Wait for the reload itself: a slow reload must not be read as the old page (re-check N-6).
+    await Promise.all([page.waitForEvent('load'), hold.getByRole('button', { name: 'Reload to see the other copy' }).click()]);
     await page.waitForSelector('.cards');
     await expect.poll(() => page.locator('#project-name').inputValue()).toBe('Changed in the other tab');
     const kept = await keptCopies(page);
@@ -1204,7 +1205,9 @@ describe('Studio: a stopped save stays answerable, and no tab loses its work to 
     const hold = page.locator('.banner.hold');
     await hold.waitFor();
     await page.locator('#project-name').fill('Typed here, and it matters');
-    await hold.getByRole('button', { name: 'Reload to see the other copy' }).click();
+    // The reload is a navigation: wait for the page to load again before reading the field, so a slow reload is not read as a wrong name.
+    await Promise.all([page.waitForEvent('load'), hold.getByRole('button', { name: 'Reload to see the other copy' }).click()]);
+    await page.waitForSelector('.top');
     await expect.poll(() => page.locator('#project-name').inputValue()).toBe('Named in the other tab');
     expect((await keptCopies(page)).map((copy) => (JSON.parse(copy.text) as Project).name)).toContain('Typed here, and it matters');
     await context.close();
@@ -2908,6 +2911,10 @@ describe('Studio: behavior Steps', () => {
       const dot = page.frameLocator('.large-preview iframe').locator('.timing-moving');
       await dot.waitFor();
       expect(await dot.evaluate((el) => getComputedStyle(el).animationName)).toBe('timing-move');
+      // The dot crosses in the time the sentence above it states (owner's review comment, 2026-11-30).
+      const stated = deriveTokens(effectiveParams(project), project.a11y).css['--dur']!;
+      expect(await page.frameLocator('.large-preview iframe').locator('.behavior-demo p').first().textContent()).toContain(`: ${stated}.`);
+      expect(await dot.evaluate((el) => parseFloat(getComputedStyle(el).animationDuration) * 1000)).toBe(parseFloat(stated));
       await page.emulateMedia({ reducedMotion: 'reduce' });
       expect(await dot.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
       expect(await dot.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe('none');

@@ -23,7 +23,7 @@ The tool is for the owner alone. Do not add accounts, payments, analytics, or ma
 | Catalog | The typed data that defines every Step, Option, craft rule, and floor |
 | Craft rule | An invisible-detail rule that the exporter writes into every Prescription automatically |
 | Floor | A non-overridable requirement (accessibility, security, search, performance) |
-| Prescription | The export bundle: `PRESCRIPTION.md`, `DESIGN.md`, `tokens.json`, `tokens.css`, shadcn theme, `mockup.html`, `FONTS.md` |
+| Prescription | The export bundle: `PRESCRIPTION.md`, `DESIGN.md`, `tokens.json`, `tokens.css`, shadcn theme, `mockup.html`, `contact.html` (D84), `FONTS.md` |
 | Fit check | The Fitter's measurement of a build against a Prescription |
 | Honest receipt | A report that separates "measured," "judged by the model," and "still needs a person" |
 | Skin | Pre-built colors and color fades for a Direction; a Skin changes colors only (the owner's term, 2026-11-14) |

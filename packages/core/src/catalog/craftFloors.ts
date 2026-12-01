@@ -13,3 +13,9 @@ export function craftFor(project: Project): typeof CRAFT_LAYER {
     return step !== undefined && (!ref.optionIds || ref.optionIds.includes(matchingOptionId(effectiveParams(project), step) ?? ''));
   }));
 }
+
+/** The craft rules this project's Decisions do not set. A grade of its page leaves them out (the kit's `withoutUnsetRules`). */
+export function craftLeftOut(project: Project): string[] {
+  const set = new Set(craftFor(project).map((entry) => entry.rule.id));
+  return CRAFT_LAYER.map((entry) => entry.rule.id).filter((id) => !set.has(id));
+}

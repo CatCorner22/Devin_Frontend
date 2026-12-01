@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { KIT_RULES } from '@refraction/kit';
-import { CATALOG_ENTRIES, CRAFT_LAYER, FLOORS, catalogEntrySchema, craftFor, pick } from '../src/index.js';
+import { KIT_RULES, grade, withoutUnsetRules } from '@refraction/kit';
+import { CATALOG_ENTRIES, CRAFT_LAYER, FLOORS, catalogEntrySchema, craftFor, craftLeftOut, pick } from '../src/index.js';
 import {
   CONFLICT_RULES, CONFLICT_TESTS, DEFAULT_PARAMS, DIRECTION_GROUPS, DIRECTIONS, EVIDENCE_GRADES, FONTS, HARMONY_FIXES, HARMONY_RULES, NOT_CHECKED, PAIRS, PARAM_KEYS, RULES, SOURCE_BASES, STEPS,
   MOCKUP_OVERLAYS, OVERLAYS, RESEARCH_RULES, SKINS, SMALL_BUSINESS_CSS, assertKnownParams, skinFits, findOverlay, researchReport, closerOptions, conflicts, createProject, deriveTokens, findSkin, skinParams, skinsOf, describeDesign, designDistance, findDirection, findStep, generateDirections, harmonize, resolvePatch,
@@ -48,6 +48,19 @@ describe('Catalog craft layer and floors', () => {
     expect(craftFor(dark).map((e) => e.rule.id)).toContain('craft-dark-theme-designed');
     expect(craftFor(pick(dark, 'theme', 'light')).map((e) => e.rule.id)).not.toContain('craft-dark-theme-designed');
     expect(craftFor(pick(dark, 'numerals', 'proportional')).map((e) => e.rule.id)).not.toContain('craft-tabular-numerals');
+    // A page that follows "Natural widths" is not marked down for unequal digits, and a floor can never be left out.
+    const natural = pick(dark, 'numerals', 'proportional');
+    expect(craftLeftOut(natural)).toContain('craft-tabular-numerals');
+    expect(craftLeftOut(dark)).not.toContain('craft-tabular-numerals');
+    const unequal = [{ ruleId: 'craft-tabular-numerals', status: 'fails' as const }];
+    expect(grade(unequal, KIT_RULES).failedRules).toEqual(['craft-tabular-numerals']);
+    const scoped = withoutUnsetRules(unequal, KIT_RULES, craftLeftOut(natural));
+    expect(grade(scoped.findings, scoped.rules).failedRules).toEqual([]);
+    expect(grade(scoped.findings, scoped.rules).unknownRules).toEqual([]);
+    const kept = withoutUnsetRules(unequal, KIT_RULES, craftLeftOut(dark));
+    expect(grade(kept.findings, kept.rules).failedRules).toEqual(['craft-tabular-numerals']);
+    const floor = KIT_RULES.find((rule) => rule.level === 'floor')!.id;
+    expect(withoutUnsetRules([], KIT_RULES, [floor]).rules).toHaveLength(KIT_RULES.length);
     expect(craftFor({ ...initial, params: { ...initial.params, radius: 10 } }).map((e) => e.rule.id)).toContain('craft-nested-radii');
     expect(craftFor(initial).length).toBeGreaterThan(0);
     expect(FLOORS.every((e) => e.setBy === undefined)).toBe(true);
