@@ -192,25 +192,33 @@ it('Prescription on a 360 by 740 screen: the download result shows beside its bu
 
 // One short test for each menu and spacing, so that no single test nears its time limit on a slow machine.
 const optionIds = (id: string): string[] => STEPS.find((step) => step.id === id)!.options.map((option) => option.id);
-for (const [nav, density] of optionIds('nav').flatMap((one) => optionIds('density').map((two) => [one, two] as const))) {
-  it(`Prescription: with a header that stays in view, a menu link brings its section below the header and onto the screen (menu ${nav}, spacing ${density}; Review 5, Review 6)`, async () => {
-    const folder = join(process.env.HOME!, 'e2e-runs', `m6-export-sticky-${nav}-${density}`);
+const EVERY_SIZE = [[320, 568], [360, 740], [719, 900], [720, 900], [768, 1024], [1099, 800], [1100, 800], [1280, 800], [740, 320], [740, 479], [740, 480], [1280, 480]] as const;
+// With larger default text the same header is taller, so the widths and heights at which it stays in view are counted in
+// text sizes (em), not pixels. These windows sit on each side of those limits at 20 and 24 pixels (second M6 re-check, F-1).
+const LARGER_TEXT_SIZES = [[720, 480], [899, 700], [900, 599], [900, 600], [1079, 800], [1080, 719], [1080, 720], [1374, 800], [1375, 800], [1649, 900], [1650, 900]] as const;
+const stickyCases = optionIds('nav').flatMap((one) => optionIds('density').flatMap((two) => [16, 20, 24].map((text) => [one, two, text] as const)));
+for (const [nav, density, textPx] of stickyCases) {
+  it(`Prescription: with a header that stays in view, a menu link brings its section below the header and onto the screen (menu ${nav}, spacing ${density}, default text ${textPx} px; Review 5, Review 6, F-1)`, async () => {
+    const folder = join(process.env.HOME!, 'e2e-runs', `m6-export-sticky-${nav}-${density}-${textPx}`);
     mkdirSync(folder, { recursive: true });
     const offline = await browser.newContext({ offline: true });
     try {
       const rendered = await offline.newPage();
+      // The browser's own default text size, as a visitor sets it in the browser's settings.
+      await (await offline.newCDPSession(rendered)).send('Page.setFontSizes', { fontSizes: { standard: textPx } });
       const stamp = '2026-12-01T00:00:00.000Z';
       {
       const result = exportPrescription(pick(pick(exportFixtures().dark!, 'nav', nav, stamp), 'density', density, stamp), contextWithNotices);
       if (!result.ok) throw new Error(JSON.stringify(result.errors));
       for (const file of result.value.files) writeFileSync(join(folder, file.path), file.text);
-      for (const [width, height] of [[320, 568], [360, 740], [719, 900], [720, 900], [768, 1024], [1099, 800], [1100, 800], [1280, 800], [740, 320], [740, 479], [740, 480], [1280, 480]] as const) {
+      for (const [width, height] of textPx === 16 ? EVERY_SIZE : LARGER_TEXT_SIZES) {
         await rendered.setViewportSize({ width, height });
         for (const [name, id] of [['Services', 'services'], ['Fees', 'fees'], ['About', 'about']] as const) {
           await rendered.goto(pathToFileURL(join(folder, 'mockup.html')).href);
           // The Direction's header stays in view on a wide screen; on a narrow one it scrolls away with the page.
           const position = await rendered.locator('.site-header').evaluate((el) => getComputedStyle(el).position);
-          if (nav !== 'side-rail' || width < 960) expect(position, `${nav} at ${width} by ${height}`).toBe(width < 720 || height < 480 ? 'static' : 'sticky');
+          expect(await rendered.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(textPx);
+          if (nav !== 'side-rail' || width < 960) expect(position, `${nav} at ${width} by ${height}`).toBe(width < 45 * textPx || height < 30 * textPx ? 'static' : 'sticky');
           await rendered.locator('header nav').getByRole('link', { name, exact: true }).click();
           const { hidden, top } = await rendered.evaluate((target) => {
             const heading = document.querySelector(`#${target} h2, #${target} h3`)!.getBoundingClientRect();

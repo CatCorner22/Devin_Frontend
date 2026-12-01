@@ -1833,11 +1833,11 @@ Every floor below is an acceptance criterion. Run its named page check or keyboa
       "id": "fit-public-search",
       "group": "fit",
       "level": "floor",
-      "plain": "A public page has a descriptive title, a short description, one main heading and its main content in the delivered page.",
+      "plain": "A public page has a descriptive title, a meta description (a summary in the page head that search services show; it is not visible copy), one main heading and its main content in the delivered page.",
       "why": "A visitor or search service needs to understand the page before running any page code.",
       "check": {
         "kind": "person",
-        "ask": "Have the Fitter inspect the delivered page: a title of 50 to 60 characters, a description of 150 to 160 characters, one main heading, and the main content. A person reviews whether the words describe the page."
+        "ask": "Have the Fitter inspect the delivered page: a title of 50 to 60 characters, a meta description of 150 to 160 characters in the page head (not a paragraph of visible copy), one main heading, and the main content. A person reviews whether the words describe the page."
       },
       "evidence": "expert-opinion",
       "sources": [
@@ -3399,12 +3399,12 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-height: 479px) { .site-header { position: static; } }
-@media (min-width: 720px) and (min-height: 480px) {
+@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 45em) and (min-height: 30em) {
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
 }
-@media (min-width: 1100px) and (min-height: 480px) {
+@media (min-width: 68.75em) and (min-height: 30em) {
   body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
   body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
 }
@@ -3651,7 +3651,7 @@ body[data-page="contact"][data-motion="expressive"]:not([data-still]) .inner-int
 .timing-track { position: relative; height: 3rem; border-bottom: 2px solid var(--border); margin-block: var(--space-6); }
 .timing-track span { position: absolute; color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur-slow) var(--ease-out) 2 alternate; }
+  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur) var(--ease-out) 2 alternate; }
 }
 @keyframes timing-move { from { left: 0; } to { left: 90%; } }
 
@@ -3998,12 +3998,12 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-height: 479px) { .site-header { position: static; } }
-@media (min-width: 720px) and (min-height: 480px) {
+@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 45em) and (min-height: 30em) {
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
 }
-@media (min-width: 1100px) and (min-height: 480px) {
+@media (min-width: 68.75em) and (min-height: 30em) {
   body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
   body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
 }
@@ -4250,7 +4250,7 @@ body[data-page="contact"][data-motion="expressive"]:not([data-still]) .inner-int
 .timing-track { position: relative; height: 3rem; border-bottom: 2px solid var(--border); margin-block: var(--space-6); }
 .timing-track span { position: absolute; color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur-slow) var(--ease-out) 2 alternate; }
+  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur) var(--ease-out) 2 alternate; }
 }
 @keyframes timing-move { from { left: 0; } to { left: 90%; } }
 
@@ -6163,11 +6163,11 @@ Every floor below is an acceptance criterion. Run its named page check or keyboa
       "id": "fit-public-search",
       "group": "fit",
       "level": "floor",
-      "plain": "A public page has a descriptive title, a short description, one main heading and its main content in the delivered page.",
+      "plain": "A public page has a descriptive title, a meta description (a summary in the page head that search services show; it is not visible copy), one main heading and its main content in the delivered page.",
       "why": "A visitor or search service needs to understand the page before running any page code.",
       "check": {
         "kind": "person",
-        "ask": "Have the Fitter inspect the delivered page: a title of 50 to 60 characters, a description of 150 to 160 characters, one main heading, and the main content. A person reviews whether the words describe the page."
+        "ask": "Have the Fitter inspect the delivered page: a title of 50 to 60 characters, a meta description of 150 to 160 characters in the page head (not a paragraph of visible copy), one main heading, and the main content. A person reviews whether the words describe the page."
       },
       "evidence": "expert-opinion",
       "sources": [
@@ -7755,12 +7755,12 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-height: 479px) { .site-header { position: static; } }
-@media (min-width: 720px) and (min-height: 480px) {
+@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 45em) and (min-height: 30em) {
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
 }
-@media (min-width: 1100px) and (min-height: 480px) {
+@media (min-width: 68.75em) and (min-height: 30em) {
   body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
   body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
 }
@@ -8007,7 +8007,7 @@ body[data-page="contact"][data-motion="expressive"]:not([data-still]) .inner-int
 .timing-track { position: relative; height: 3rem; border-bottom: 2px solid var(--border); margin-block: var(--space-6); }
 .timing-track span { position: absolute; color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur-slow) var(--ease-out) 2 alternate; }
+  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur) var(--ease-out) 2 alternate; }
 }
 @keyframes timing-move { from { left: 0; } to { left: 90%; } }
 
@@ -8354,12 +8354,12 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-height: 479px) { .site-header { position: static; } }
-@media (min-width: 720px) and (min-height: 480px) {
+@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 45em) and (min-height: 30em) {
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
 }
-@media (min-width: 1100px) and (min-height: 480px) {
+@media (min-width: 68.75em) and (min-height: 30em) {
   body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
   body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
 }
@@ -8606,7 +8606,7 @@ body[data-page="contact"][data-motion="expressive"]:not([data-still]) .inner-int
 .timing-track { position: relative; height: 3rem; border-bottom: 2px solid var(--border); margin-block: var(--space-6); }
 .timing-track span { position: absolute; color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur-slow) var(--ease-out) 2 alternate; }
+  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur) var(--ease-out) 2 alternate; }
 }
 @keyframes timing-move { from { left: 0; } to { left: 90%; } }
 
@@ -10493,11 +10493,11 @@ Every floor below is an acceptance criterion. Run its named page check or keyboa
       "id": "fit-public-search",
       "group": "fit",
       "level": "floor",
-      "plain": "A public page has a descriptive title, a short description, one main heading and its main content in the delivered page.",
+      "plain": "A public page has a descriptive title, a meta description (a summary in the page head that search services show; it is not visible copy), one main heading and its main content in the delivered page.",
       "why": "A visitor or search service needs to understand the page before running any page code.",
       "check": {
         "kind": "person",
-        "ask": "Have the Fitter inspect the delivered page: a title of 50 to 60 characters, a description of 150 to 160 characters, one main heading, and the main content. A person reviews whether the words describe the page."
+        "ask": "Have the Fitter inspect the delivered page: a title of 50 to 60 characters, a meta description of 150 to 160 characters in the page head (not a paragraph of visible copy), one main heading, and the main content. A person reviews whether the words describe the page."
       },
       "evidence": "expert-opinion",
       "sources": [
@@ -12085,12 +12085,12 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-height: 479px) { .site-header { position: static; } }
-@media (min-width: 720px) and (min-height: 480px) {
+@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 45em) and (min-height: 30em) {
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
 }
-@media (min-width: 1100px) and (min-height: 480px) {
+@media (min-width: 68.75em) and (min-height: 30em) {
   body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
   body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
 }
@@ -12337,7 +12337,7 @@ body[data-page="contact"][data-motion="expressive"]:not([data-still]) .inner-int
 .timing-track { position: relative; height: 3rem; border-bottom: 2px solid var(--border); margin-block: var(--space-6); }
 .timing-track span { position: absolute; color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur-slow) var(--ease-out) 2 alternate; }
+  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur) var(--ease-out) 2 alternate; }
 }
 @keyframes timing-move { from { left: 0; } to { left: 90%; } }
 
@@ -12684,12 +12684,12 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-height: 479px) { .site-header { position: static; } }
-@media (min-width: 720px) and (min-height: 480px) {
+@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 45em) and (min-height: 30em) {
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
 }
-@media (min-width: 1100px) and (min-height: 480px) {
+@media (min-width: 68.75em) and (min-height: 30em) {
   body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
   body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
 }
@@ -12936,7 +12936,7 @@ body[data-page="contact"][data-motion="expressive"]:not([data-still]) .inner-int
 .timing-track { position: relative; height: 3rem; border-bottom: 2px solid var(--border); margin-block: var(--space-6); }
 .timing-track span { position: absolute; color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur-slow) var(--ease-out) 2 alternate; }
+  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur) var(--ease-out) 2 alternate; }
 }
 @keyframes timing-move { from { left: 0; } to { left: 90%; } }
 
@@ -14894,11 +14894,11 @@ Every floor below is an acceptance criterion. Run its named page check or keyboa
       "id": "fit-public-search",
       "group": "fit",
       "level": "floor",
-      "plain": "A public page has a descriptive title, a short description, one main heading and its main content in the delivered page.",
+      "plain": "A public page has a descriptive title, a meta description (a summary in the page head that search services show; it is not visible copy), one main heading and its main content in the delivered page.",
       "why": "A visitor or search service needs to understand the page before running any page code.",
       "check": {
         "kind": "person",
-        "ask": "Have the Fitter inspect the delivered page: a title of 50 to 60 characters, a description of 150 to 160 characters, one main heading, and the main content. A person reviews whether the words describe the page."
+        "ask": "Have the Fitter inspect the delivered page: a title of 50 to 60 characters, a meta description of 150 to 160 characters in the page head (not a paragraph of visible copy), one main heading, and the main content. A person reviews whether the words describe the page."
       },
       "evidence": "expert-opinion",
       "sources": [
@@ -16462,12 +16462,12 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-height: 479px) { .site-header { position: static; } }
-@media (min-width: 720px) and (min-height: 480px) {
+@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 45em) and (min-height: 30em) {
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
 }
-@media (min-width: 1100px) and (min-height: 480px) {
+@media (min-width: 68.75em) and (min-height: 30em) {
   body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
   body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
 }
@@ -16714,7 +16714,7 @@ body[data-page="contact"][data-motion="expressive"]:not([data-still]) .inner-int
 .timing-track { position: relative; height: 3rem; border-bottom: 2px solid var(--border); margin-block: var(--space-6); }
 .timing-track span { position: absolute; color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur-slow) var(--ease-out) 2 alternate; }
+  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur) var(--ease-out) 2 alternate; }
 }
 @keyframes timing-move { from { left: 0; } to { left: 90%; } }
 
@@ -17061,12 +17061,12 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-height: 479px) { .site-header { position: static; } }
-@media (min-width: 720px) and (min-height: 480px) {
+@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 45em) and (min-height: 30em) {
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
 }
-@media (min-width: 1100px) and (min-height: 480px) {
+@media (min-width: 68.75em) and (min-height: 30em) {
   body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
   body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
 }
@@ -17313,7 +17313,7 @@ body[data-page="contact"][data-motion="expressive"]:not([data-still]) .inner-int
 .timing-track { position: relative; height: 3rem; border-bottom: 2px solid var(--border); margin-block: var(--space-6); }
 .timing-track span { position: absolute; color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur-slow) var(--ease-out) 2 alternate; }
+  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur) var(--ease-out) 2 alternate; }
 }
 @keyframes timing-move { from { left: 0; } to { left: 90%; } }
 
@@ -19309,11 +19309,11 @@ Every floor below is an acceptance criterion. Run its named page check or keyboa
       "id": "fit-public-search",
       "group": "fit",
       "level": "floor",
-      "plain": "A public page has a descriptive title, a short description, one main heading and its main content in the delivered page.",
+      "plain": "A public page has a descriptive title, a meta description (a summary in the page head that search services show; it is not visible copy), one main heading and its main content in the delivered page.",
       "why": "A visitor or search service needs to understand the page before running any page code.",
       "check": {
         "kind": "person",
-        "ask": "Have the Fitter inspect the delivered page: a title of 50 to 60 characters, a description of 150 to 160 characters, one main heading, and the main content. A person reviews whether the words describe the page."
+        "ask": "Have the Fitter inspect the delivered page: a title of 50 to 60 characters, a meta description of 150 to 160 characters in the page head (not a paragraph of visible copy), one main heading, and the main content. A person reviews whether the words describe the page."
       },
       "evidence": "expert-opinion",
       "sources": [
@@ -20877,12 +20877,12 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-height: 479px) { .site-header { position: static; } }
-@media (min-width: 720px) and (min-height: 480px) {
+@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 45em) and (min-height: 30em) {
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
 }
-@media (min-width: 1100px) and (min-height: 480px) {
+@media (min-width: 68.75em) and (min-height: 30em) {
   body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
   body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
 }
@@ -21129,7 +21129,7 @@ body[data-page="contact"][data-motion="expressive"]:not([data-still]) .inner-int
 .timing-track { position: relative; height: 3rem; border-bottom: 2px solid var(--border); margin-block: var(--space-6); }
 .timing-track span { position: absolute; color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur-slow) var(--ease-out) 2 alternate; }
+  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur) var(--ease-out) 2 alternate; }
 }
 @keyframes timing-move { from { left: 0; } to { left: 90%; } }
 
@@ -21476,12 +21476,12 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-height: 479px) { .site-header { position: static; } }
-@media (min-width: 720px) and (min-height: 480px) {
+@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 45em) and (min-height: 30em) {
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
 }
-@media (min-width: 1100px) and (min-height: 480px) {
+@media (min-width: 68.75em) and (min-height: 30em) {
   body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
   body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
 }
@@ -21728,7 +21728,7 @@ body[data-page="contact"][data-motion="expressive"]:not([data-still]) .inner-int
 .timing-track { position: relative; height: 3rem; border-bottom: 2px solid var(--border); margin-block: var(--space-6); }
 .timing-track span { position: absolute; color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur-slow) var(--ease-out) 2 alternate; }
+  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur) var(--ease-out) 2 alternate; }
 }
 @keyframes timing-move { from { left: 0; } to { left: 90%; } }
 
@@ -23643,11 +23643,11 @@ Every floor below is an acceptance criterion. Run its named page check or keyboa
       "id": "fit-public-search",
       "group": "fit",
       "level": "floor",
-      "plain": "A public page has a descriptive title, a short description, one main heading and its main content in the delivered page.",
+      "plain": "A public page has a descriptive title, a meta description (a summary in the page head that search services show; it is not visible copy), one main heading and its main content in the delivered page.",
       "why": "A visitor or search service needs to understand the page before running any page code.",
       "check": {
         "kind": "person",
-        "ask": "Have the Fitter inspect the delivered page: a title of 50 to 60 characters, a description of 150 to 160 characters, one main heading, and the main content. A person reviews whether the words describe the page."
+        "ask": "Have the Fitter inspect the delivered page: a title of 50 to 60 characters, a meta description of 150 to 160 characters in the page head (not a paragraph of visible copy), one main heading, and the main content. A person reviews whether the words describe the page."
       },
       "evidence": "expert-opinion",
       "sources": [
@@ -25235,12 +25235,12 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-height: 479px) { .site-header { position: static; } }
-@media (min-width: 720px) and (min-height: 480px) {
+@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 45em) and (min-height: 30em) {
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
 }
-@media (min-width: 1100px) and (min-height: 480px) {
+@media (min-width: 68.75em) and (min-height: 30em) {
   body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
   body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
 }
@@ -25487,7 +25487,7 @@ body[data-page="contact"][data-motion="expressive"]:not([data-still]) .inner-int
 .timing-track { position: relative; height: 3rem; border-bottom: 2px solid var(--border); margin-block: var(--space-6); }
 .timing-track span { position: absolute; color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur-slow) var(--ease-out) 2 alternate; }
+  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur) var(--ease-out) 2 alternate; }
 }
 @keyframes timing-move { from { left: 0; } to { left: 90%; } }
 
@@ -25834,12 +25834,12 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-height: 479px) { .site-header { position: static; } }
-@media (min-width: 720px) and (min-height: 480px) {
+@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 45em) and (min-height: 30em) {
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
 }
-@media (min-width: 1100px) and (min-height: 480px) {
+@media (min-width: 68.75em) and (min-height: 30em) {
   body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
   body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
 }
@@ -26086,7 +26086,7 @@ body[data-page="contact"][data-motion="expressive"]:not([data-still]) .inner-int
 .timing-track { position: relative; height: 3rem; border-bottom: 2px solid var(--border); margin-block: var(--space-6); }
 .timing-track span { position: absolute; color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur-slow) var(--ease-out) 2 alternate; }
+  body:not([data-motion="none"]):not([data-still]) .timing-moving { animation: timing-move var(--dur) var(--ease-out) 2 alternate; }
 }
 @keyframes timing-move { from { left: 0; } to { left: 90%; } }
 

@@ -2911,6 +2911,10 @@ describe('Studio: behavior Steps', () => {
       const dot = page.frameLocator('.large-preview iframe').locator('.timing-moving');
       await dot.waitFor();
       expect(await dot.evaluate((el) => getComputedStyle(el).animationName)).toBe('timing-move');
+      // The dot crosses in the time the sentence above it states (owner's review comment, 2026-11-30).
+      const stated = deriveTokens(effectiveParams(project), project.a11y).css['--dur']!;
+      expect(await page.frameLocator('.large-preview iframe').locator('.behavior-demo p').first().textContent()).toContain(`: ${stated}.`);
+      expect(await dot.evaluate((el) => parseFloat(getComputedStyle(el).animationDuration) * 1000)).toBe(parseFloat(stated));
       await page.emulateMedia({ reducedMotion: 'reduce' });
       expect(await dot.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
       expect(await dot.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe('none');

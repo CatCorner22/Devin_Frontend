@@ -27,12 +27,20 @@ function savedProject(prescription: string): unknown {
  * and any text added, moved or removed after export, fail it (re-check N-1, N-2, N-4).
  */
 export function validateBundle(bundle: PrescriptionBundle, context: ExportContext): readonly ExportIssue[] {
+  // A file so broken that a check cannot read it is a fault to report, never an error to throw (second M6 re-check, F-2).
+  try { return check(bundle, context); } catch (error) {
+    return [{ code: 'bundle-content', path: 'files', message: `The bundle could not be checked: ${error instanceof Error ? error.message : 'an unknown error'}` }];
+  }
+}
+
+function check(bundle: PrescriptionBundle, context: ExportContext): readonly ExportIssue[] {
   const shape = bundleSchema.safeParse(bundle);
   if (!shape.success) return shape.error.issues.map((issue) => ({ code: 'bundle-shape', path: issue.path.join('.'), message: issue.message }));
   const errors: ExportIssue[] = [];
   const fail = (path: string, message: string) => errors.push({ code: 'bundle-content', path, message });
   const files = new Map(bundle.files.map((file) => [file.path, file]));
   if (files.size !== EXPORT_PATHS.length) return [{ code: 'bundle-paths', path: 'files', message: 'Every approved path must occur exactly once.' }];
+  if (bundle.files.some((file, at) => file.path !== EXPORT_PATHS[at])) return [{ code: 'bundle-paths', path: 'files', message: 'The files must come in the order the exporter writes them.' }];
   for (const file of bundle.files) {
     const expected = file.path.endsWith('.json') ? 'application/json' : file.path.endsWith('.html') ? 'text/html' : file.path.endsWith('.css') ? 'text/css' : 'text/markdown';
     if (file.mediaType !== expected) fail(file.path, 'The file media type does not match its path.');

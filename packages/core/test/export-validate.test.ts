@@ -17,7 +17,7 @@ const issues = (b: PrescriptionBundle): string[] => validateBundle(b, exportCont
 /** The files the reproduction check says differ from what the saved project in PRESCRIPTION.md produces. */
 const drifted = (b: PrescriptionBundle): string[] => validateBundle(b, exportContext).filter((issue) => issue.code === 'bundle-reproduction').map((issue) => issue.path);
 
-it('accepts the unmodified bundle', () => { expect(issues(bundle())).toEqual([]); });
+it('accepts the unmodified bundle', () => { expect(validateBundle(bundle(), exportContext)).toEqual([]); });
 
 it('rejects a typed token that disagrees with the exact CSS map (M6G-D-1)', () => {
   const magenta = editJson(bundle(), 'tokens.json', (j) => { j.tokens.action.$value = { colorSpace: 'srgb', components: [1, 0, 1], alpha: 1 }; });
@@ -157,7 +157,7 @@ it('accepts the reference pages of every Direction with every Overlay switched o
   for (const direction of DIRECTIONS) {
     const project = applyDirection(createProject('\u202eName'), direction.id);
     project.overlays = [...MOCKUP_OVERLAYS];
-    expect(issues(bundle(project)), direction.id).toEqual([]);
+    expect(validateBundle(bundle(project), exportContext), direction.id).toEqual([]);
   }
 });
 
@@ -271,4 +271,38 @@ it('writes a hard-to-see owner character as an escape or a numbered reference in
       expect(new TextDecoder().decode(new TextEncoder().encode(file.text)), file.path).toBe(file.text);
     }
   }
+});
+
+it('reports a file it cannot read instead of throwing, and rejects another file order (second re-check F-2, F-5)', () => {
+  const original = bundle();
+  const badName = editJson(original, 'tokens.json', (j) => { const css = j.$extensions['com.refraction'].css; css['--Action!'] = css['--action']; delete css['--action']; });
+  expect(() => validateBundle(badName, exportContext)).not.toThrow();
+  expect(validateBundle(badName, exportContext).length).toBeGreaterThan(0);
+  const tokens = original.files.find((f) => f.path === 'tokens.json')!.text;
+  const from = tokens.indexOf('"css"');
+  for (let at = from; at < from + 2000; at += 53) {
+    const mutated = edit(original, 'tokens.json', (t) => t.slice(0, at) + t.slice(at + 1));
+    expect(() => validateBundle(mutated, exportContext), `character ${at}`).not.toThrow();
+    expect(validateBundle(mutated, exportContext).length, `character ${at}`).toBeGreaterThan(0);
+  }
+  for (const files of [[...original.files].reverse(), [...original.files.slice(1), original.files[0]!]]) {
+    expect(validateBundle({ ...original, files }, exportContext).map((issue) => issue.code)).toEqual(['bundle-paths']);
+  }
+});
+
+it('exports a project that was never read through parseProject, and writes a carriage return as a reference (second re-check F-3, F-4)', () => {
+  const base = exportFixtures().dark!;
+  const stepId = 'theme';
+  for (const reason of ['a'.repeat(279) + ' bbbb', 'a'.repeat(279) + '\u00a0bbbb', 'a'.repeat(279) + '😀 more', '  ' + 'a'.repeat(300)]) {
+    const project = { ...base, decisions: { ...base.decisions, [stepId]: { ...base.decisions[stepId]!, reason } } };
+    const result = exportPrescription(project, exportContext);
+    expect(result.ok ? [] : result.errors, JSON.stringify(reason.slice(275))).toEqual([]);
+  }
+  const withReturn = bundle({ ...base, content: { ...base.content, business: 'Line one\r\nLine two' } });
+  for (const path of ['mockup.html', 'contact.html'] as const) {
+    const text = withReturn.files.find((f) => f.path === path)!.text;
+    expect(text.includes('\r'), path).toBe(false);
+    expect(text, path).toContain('Line one&#xD;');
+  }
+  for (const file of withReturn.files) expect(file.text.includes('\r'), file.path).toBe(false);
 });

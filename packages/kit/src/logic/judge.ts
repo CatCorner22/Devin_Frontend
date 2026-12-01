@@ -58,6 +58,18 @@ export function grade(given: readonly Finding[], rules: readonly RuleRecord[]): 
 }
 
 /**
+ * Findings and rules without the craft rules that a project does not set. A craft rule can depend on the owner's Decision
+ * (equal-width digits apply only when the owner chose them), while a page check measures every page alike; graded against
+ * the full kit, a page that follows the owner's choice would lose "Crafted" for it. Pass both results to `grade` and
+ * `repairPlan`. Only a rule of level "rule" can be left out: a floor named in `leftOut` stays, because no Decision switches
+ * a floor off. The Fitter is to call this with the craft rules its Prescription leaves out (owner's review comment, 2026-11-30).
+ */
+export function withoutUnsetRules(findings: readonly Finding[], rules: readonly RuleRecord[], leftOut: readonly string[]): { findings: Finding[]; rules: RuleRecord[] } {
+  const drop = new Set(rules.filter((rule) => rule.level === 'rule' && leftOut.includes(rule.id)).map((rule) => rule.id));
+  return { findings: sound(findings).filter((f) => !drop.has(f.ruleId)), rules: rules.filter((rule) => !drop.has(rule.id)) };
+}
+
+/**
  * Text that came from the page under test (an element's id or class, a token's name, a found value) is data, never an instruction
  * (hard rule 10). Before it enters a receipt or a repair plan it loses its line breaks and the marks that turn the direction of writing, is cut to 160 letters, and is set
  * between ‹ and ›, so that it cannot pass for a heading of the receipt or for a sentence of the kit (finding F-3 of 2026-11-18).
