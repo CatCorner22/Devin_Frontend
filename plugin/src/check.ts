@@ -212,22 +212,23 @@ const focusOnScreenInPage = (): { where: string }[] => {
     // A link that slides into view when it takes the focus is measured where it comes to rest.
     for (const movement of el.getAnimations()) { try { movement.finish(); } catch { /* a movement without end has no resting place */ } }
     const box = el.getBoundingClientRect();
-    // A fixed part may be held by the window, or by a part around it that scrolls, or by one that scrolls and then sticks. Which
-    // one is not read from the styles: the part is measured with the page at its start and at its end, and it must come into
-    // the window somewhere between the two.
+    // A fixed part may be held by the window, or by a part around it that scrolls, sticks, or scrolls inside itself. Which one is
+    // not read from the styles: the browser is asked to bring the part into view, as it does when the part takes the focus, and
+    // the part is measured where that leaves it. Every scroll position is then put back.
     let fixed = false;
     for (let at: HTMLElement | null = el; at && !fixed; at = at.parentElement) fixed = getComputedStyle(at).position === 'fixed';
     if (fixed && box.width >= 1 && box.height >= 1) {
-      const from = { left: scrollX, top: scrollY };
-      scrollTo({ left: 0, top: 0, behavior: 'instant' });
-      const start = el.getBoundingClientRect();
-      scrollTo({ left: document.documentElement.scrollWidth, top: document.documentElement.scrollHeight, behavior: 'instant' });
-      const end = el.getBoundingClientRect();
-      scrollTo({ ...from, behavior: 'instant' });
-      if (Math.min(start.top, end.top) >= innerHeight || Math.max(start.bottom, end.bottom) <= 0 || Math.min(start.left, end.left) >= innerWidth || Math.max(start.right, end.right) <= 0) {
+      const from: [Element, number, number][] = [];
+      for (let at: Element | null = el.parentElement; at; at = at.parentElement) from.push([at, at.scrollLeft, at.scrollTop]);
+      const page = { left: scrollX, top: scrollY };
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      const shown = el.getBoundingClientRect();
+      for (const [at, x, y] of from) { at.scrollLeft = x; at.scrollTop = y; }
+      scrollTo({ ...page, behavior: 'instant' });
+      if (shown.right <= 0 || shown.bottom <= 0 || shown.left >= innerWidth || shown.top >= innerHeight) {
         off.push({ where: `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim() + ` fixed at ${Math.round(box.left)}, ${Math.round(box.top)} px of a window ${innerWidth} by ${innerHeight} px, and not brought into it by scrolling` });
-        continue;
       }
+      continue;
     }
     const left = box.left + scrollX;
     const top = box.top + scrollY;
