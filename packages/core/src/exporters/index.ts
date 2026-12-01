@@ -13,6 +13,7 @@ import { renderBundle } from './render.js';
 export * from './types.js';
 export { buildExportModel, renderPrescription, renderDesign, toDtcg, toShadcnTheme, renderReference, renderFontNotes, validateBundle };
 export { quoteOwnerData } from './content.js';
+export { savedProject } from './validate.js';
 
 export function exportPrescription(project: Project, context: ExportContext): ExportResult<PrescriptionBundle> {
   const built = buildExportModel(project, context);

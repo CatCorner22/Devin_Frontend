@@ -4,7 +4,7 @@
 
 A package of pure data and small programs that say, for a built page, which known faults it has. It covers what skilled people do without being asked: reading comfort, protection for people who are easily distracted or overloaded, every state of every control, keyboard behavior, small craft details, and the marks that give a page away as machine-made.
 
-The kit is not yet connected to anything. The Studio does not ask its questions and the Fitter does not run its checks; that belongs to milestones M5 and M7 (decision D58).
+The Fitter runs the kit's page checks, grade, receipt and repair plan (milestone M7, decision D92). The Studio does not ask the kit's questions (decision D58).
 
 ## What it is not
 

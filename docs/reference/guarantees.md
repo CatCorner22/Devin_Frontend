@@ -581,7 +581,7 @@ The lines used most often. Each line ends with the ID of the section that suppor
 
 - **Rule.** `packages/core` imports nothing from React, from the apps, or from the plugin. [S11]
 - **Test.** `npm run boundaries` (the rule "core-stays-pure").
-- **Policy.** The Studio and the Fitter share the core; the Fitter does not run in a browser. [S10 at hard rule 4]
+- **Policy.** The Studio and the Fitter's command share the core: the command (`plugin/scripts`) takes the Prescription's validation, its tokens and the list of unset craft rules from the core. The Fitter's measuring code (`plugin/src`) imports the kit only (D92). The Fitter does not run in a browser. [S10 at hard rule 4]
 - Last verified: 2026-11-13
 
 ### [70.02] No look changes by accident

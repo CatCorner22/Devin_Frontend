@@ -14,7 +14,7 @@ const bundleSchema = z.strictObject({ formatVersion: z.literal(1), files: z.arra
 const extensionSchema = z.strictObject({ formatVersion: z.literal(1), theme: z.enum(['light', 'dark']), css: z.record(z.string(), z.string()) });
 
 /** The saved project that PRESCRIPTION.md carries in its first data block, or undefined when the block is missing or broken. */
-function savedProject(prescription: string): unknown {
+export function savedProject(prescription: string): unknown {
   const block = /\n## 1\. Your Decisions\n[^`]*\n```json\n([^`]*)\n```\n/.exec(prescription);
   if (!block) return undefined;
   try { return JSON.parse(block[1]!) as unknown; } catch { return undefined; }

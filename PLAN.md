@@ -16,7 +16,7 @@
 
 **Who it is for.** You alone. No licensing, accounts, payments, or marketing. The tool earns nothing by itself; it raises the quality of what you sell. Therefore the plan puts a real, sellable project through the tool as early as possible (milestone M8).
 
-**Where it stands today, in one paragraph.** The Studio's choosing half is built: 38 starting looks (each in several Skins), 23 decisions, six Overlays, five research rules, a live preview, reliable saving, and a project file. The Studio does not yet hand you anything you can build from (the Prescription is milestone M6), and the Fitter does not exist (M7). Milestone M4 is open and waits for one thing that only you can do: try the Studio (`docs/trial-guide.md`).
+**Where it stands today, in one paragraph.** The Studio's choosing half is built: 38 starting looks (each in several Skins), 23 decisions, six Overlays, five research rules, a live preview, reliable saving, and a project file. The Studio exports the Prescription (milestone M6). The Fitter is built and its gate review is open (M7); no model has yet run its build and repair instructions. Milestone M4 is open and waits for one thing that only you can do: try the Studio (`docs/trial-guide.md`).
 
 **Your standing wish (2026-11-14).** Simple, effective, useful features; no giant heap of slop. Every part of this plan is held to that: each feature in its smallest useful form, and a plain statement of what was left out.
 
@@ -32,8 +32,8 @@
 | You need no knowledge of optics | Each Step teaches its concept in plain words | built |
 | Coatings and extras: anti-glare, a case | An **Overlay**: a small helper over the page (a tooltip, an "Are you sure?" question) | built (first set of six) |
 | No lens that harms you is offered | Contrast checks warn or repair, as you choose | built |
-| The written prescription | The **Prescription**: a Markdown prompt plus token files | not built (M6) |
-| The optician fits the glasses and has you read the chart again | The **Fitter** renders the build, measures it, and repairs | not built (M7) |
+| The written prescription | The **Prescription**: a Markdown prompt plus token files | built (M6) |
+| The optician fits the glasses and has you read the chart again | The **Fitter** renders the build, measures it, and repairs | built; gate review open (M7) |
 
 In your forest terms: a Step is a tree, a design dimension is a species, section 4 maps the forest, and section 9 lists what can go wrong.
 
@@ -67,7 +67,7 @@ A rule graded C or D is shown as opinion or folklore, never as science.
 | 2 | Steps | 23 Steps in two stages (6 for layout, in gray; 17 for look and feel). On each: compare cards, pick one, fine-tune with sliders, ask for small variations, write a reason, decide later, undo, or put the Step back | built |
 | 3 | Overlays | Switch small helpers on or off; the preview draws each one open, in your design | built |
 | 4 | Summary | Read every Decision back; see the contrast notes and the research rules; download or open a project file; manage kept copies | built |
-| 5 | Export | Receive the Prescription | not built (M6) |
+| 5 | Export | Receive the Prescription | built (M6) |
 
 ### 4.2 Rules that hold at every Step
 1. One variable per Step. Apples to apples.
@@ -118,7 +118,7 @@ A **taste ledger** records the Decisions of every past project. When a new proje
 
 ## 6. Form, coding languages, and what the tool is built from
 
-**Form.** One repository: `packages/core` (pure TypeScript: Catalog, engine, exporters), `apps/studio` (the web app), `plugin/` (the Fitter, later).
+**Form.** One repository: `packages/core` (pure TypeScript: Catalog, engine, exporters), `apps/studio` (the web app), `plugin/` (the Fitter).
 
 **Stack as decided.** TypeScript 6.0 (D16) · React 19.3 · Vite 8.3 · native HTML controls (D22) · Zustand 5 · Zod 4 · the Studio's own color math, about 250 lines (D17) · its own fluid-type formula (D30) · browser storage, plus the page database on the private page (D21, D29) · Vitest 5 · Playwright · axe-core 4.14 · Node 22. Versions are pinned exactly, and a version is pinned only 7 days or more after its release (D27). You merged six dependency updates on 2026-11-14 (among them Playwright 1.65.0 and Vite 8.3.7); the records of D27 and D28 must be brought in line with them.
 
@@ -158,7 +158,7 @@ A **taste ledger** records the Decisions of every past project. When a new proje
 | M4 | Step screen; Directions; Skins | You use it on the private page; keyboard-only pass; you pick the Studio's own look | **open: waits for your trial** |
 | M5 | Full Catalog for Template 1: your own content (Brief), Overlays, research rules, craft layer, floors, an inner page | A test walks every Step; axe finds no serious violation in any Option | Overlays and research rules were started early at your request (decision D52) |
 | M6 | Export bundle (the Prescription) | Snapshot tests; the token and design files pass their validators | in progress (built; gate repairs under re-check) |
-| M7 | Fitter: build, check, repair | On a deliberately flawed build, `/fit-check` finds every planted defect and no false blocker | not started |
+| M7 | Fitter: build, check, repair | On a deliberately flawed build, `/fit-check` finds every planted defect and no false blocker | built; gate review open |
 | M8 | **Your first real project, end to end**; hardening | You judge the result; red-team blockers at zero | not started |
 | M9–M11 | Templates 2, 3, 4 | Same tests as M5–M7 per Template | not started |
 | M12 | Taste ledger; `/fit-suggest` | The repeat-combination warning works across two projects | not started |
