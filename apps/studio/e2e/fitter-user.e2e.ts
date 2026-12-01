@@ -83,6 +83,13 @@ describe('the Fitter on defects that the first-time user planted', () => {
     expect(found(result, 'fit-focus-on-screen')).toBe('');
   }, 240_000);
 
+  it('a link held by a transformed part is no blocker on a page with less than 100 px left to scroll', async () => {
+    const short = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Short</title><style>body{margin:0}h1{margin:0;height:20px;font-size:16px;line-height:20px}</style></head>'
+      + '<body><main><h1>Short</h1><div style="transform:translateX(0);height:840px"><a href="#x" style="position:fixed;left:20px;top:815px">Held just below</a></div></main></body></html>';
+    const result = await check(b, 'mockup.html', short);
+    expect(found(result, 'fit-focus-on-screen')).toBe('');
+  }, 240_000);
+
   it('the same link inside a part that only answers size queries stays fixed to the window, and is a blocker', async () => {
     const result = await check(b, 'mockup.html', page().replace('</main>', '<div style="container-type:inline-size"><a href="#fees" style="position:fixed;left:20px;top:3000px">Queried below</a></div></main>'));
     expect(found(result, 'fit-focus-on-screen')).toContain('a Queried below fixed at');

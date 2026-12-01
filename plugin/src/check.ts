@@ -219,8 +219,9 @@ const focusOnScreenInPage = (): { where: string }[] => {
     if (fixed) {
       const from = scrollY;
       const room = document.documentElement.scrollHeight - innerHeight;
-      const to = from + 100 <= room ? from + 100 : Math.max(0, from - 100);
-      if (to !== from) {
+      // As far as the page can go, down if there is any room below and otherwise up; a page that cannot scroll is its window.
+      const to = room - from >= 1 ? Math.min(room, from + 100) : Math.max(0, from - 100);
+      if (Math.abs(to - from) >= 1) {
         scrollTo({ top: to, behavior: 'instant' });
         fixed = Math.abs(el.getBoundingClientRect().top - box.top) < 0.5;
         scrollTo({ top: from, behavior: 'instant' });
