@@ -90,13 +90,13 @@ async function referenceTokens(reference: Page, tokens: Readonly<Record<string, 
 }
 
 interface Part { key: string; x: number; y: number }
-/** The parts that give a page its shape: headings, the landmarks, buttons and fields, each with its place. */
+/** The parts that give a page its shape: headings, the landmarks, buttons, fields and links, each with its place. */
 const outline = (page: Page): Promise<Part[]> => page.evaluate(() => {
   const parts: { key: string; x: number; y: number }[] = [];
-  for (const el of document.querySelectorAll<HTMLElement>('h1, h2, h3, header, nav, main, footer, form, button, input, textarea, select')) {
+  for (const el of document.querySelectorAll<HTMLElement>('h1, h2, h3, header, nav, main, footer, form, button, input, textarea, select, a[href]')) {
     if (el.getClientRects().length === 0 || getComputedStyle(el).visibility !== 'visible') continue;
     const box = el.getBoundingClientRect();
-    const words = /^H\d$/.test(el.tagName) || el.tagName === 'BUTTON' ? (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60) : el.getAttribute('name') ?? el.getAttribute('type') ?? '';
+    const words = /^H\d$/.test(el.tagName) || el.tagName === 'BUTTON' || el.tagName === 'A' ? (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60) : el.getAttribute('name') ?? el.getAttribute('type') ?? '';
     parts.push({ key: `${el.tagName.toLowerCase()} ${words}`.trim(), x: Math.round(box.left + scrollX), y: Math.round(box.top + scrollY) });
   }
   return parts;
@@ -140,15 +140,23 @@ async function axeScan(page: Page): Promise<Finding[]> {
   }
 }
 
+/** Port 9 is the 'discard' port; nothing answers there, so a connection sent to this proxy fails. */
+const DEAD_PROXY = 'http://127.0.0.1:9';
+
 async function open(browser: Browser, url: string, width: number): Promise<Page> {
   // The page under test is data. It gets no network beyond its own address, and its scripts are left as the builder wrote them.
-  const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: 1 });
   const origin = new URL(url);
-  await context.route('**/*', (route) => {
-    const target = new URL(route.request().url());
-    const local = target.protocol === 'file:' || target.protocol === 'data:' || (origin.protocol !== 'file:' && target.origin === origin.origin);
-    return local ? route.continue() : route.abort();
-  });
+  // Three guards, because one request filter does not see everything. A proxy that nothing listens on takes every connection
+  // that is not to the build's own address, whatever starts it: a redirect, a
+  // socket, a worker. The filters then hold the page to its own address on this computer. Service workers are off, because
+  // a worker's requests pass no filter.
+  const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: 1, serviceWorkers: 'block', proxy: { server: DEAD_PROXY, ...(origin.protocol === 'file:' ? {} : { bypass: origin.host }) } });
+  const own = (address: string): boolean => {
+    const target = new URL(address);
+    return target.protocol === 'file:' || target.protocol === 'data:' || target.protocol === 'blob:' || (origin.protocol !== 'file:' && target.host === origin.host);
+  };
+  await context.route('**/*', (route) => (own(route.request().url()) ? route.continue() : route.abort()));
+  await context.routeWebSocket(/.*/, (socket) => { if (own(socket.url().replace(/^ws/, 'http'))) socket.connectToServer(); else void socket.close(); });
   const page = await context.newPage();
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForTimeout(400); // a page may move its content just after it loads; the layout-shift check needs that to have happened

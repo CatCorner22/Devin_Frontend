@@ -2,7 +2,9 @@
 // it reports no blocker. A blocker is a floor that fails (D92).
 import { execFile } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { createServer, type Server } from 'node:http';
+import { type AddressInfo } from 'node:net';
+import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, type Browser } from 'playwright';
@@ -74,6 +76,46 @@ describe('the Fitter on a deliberately flawed build', () => {
 function command(args: string[]): Promise<{ code: number; out: string }> {
   return new Promise((done) => execFile('node', ['plugin/scripts/fit-check.mjs', ...args], { maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => done({ code: error ? Number(error.code ?? 1) : 0, out: `${stdout}${stderr}` })));
 }
+
+describe('the Fitter keeps a build to its own address', () => {
+  const listen = (server: Server, host: string): Promise<number> => new Promise((done) => server.listen(0, host, () => done((server.address() as AddressInfo).port)));
+
+  it('lets no redirect, request, socket or worker of the build reach another address', async () => {
+    const b = bundle('plain');
+    const reached: string[] = [];
+    // "Elsewhere" listens on every address of this computer: its loopback address stands for another program on this
+    // computer, and its network address stands for another computer.
+    const elsewhere = createServer((request, response) => { reached.push(`request ${request.headers.host}${request.url}`); response.end('ok'); });
+    elsewhere.on('upgrade', (request, socket) => { reached.push(`socket ${request.headers.host}${request.url}`); socket.destroy(); });
+    const far = await listen(elsewhere, '0.0.0.0');
+    const lan = Object.values(networkInterfaces()).flat().find((entry) => entry && entry.family === 'IPv4' && !entry.internal)?.address;
+    const targets = [`127.0.0.1:${far}`, ...(lan ? [`${lan}:${far}`] : [])];
+    const hostile = targets.map((target, index) => `<img alt="" src="/redirect/${index}"><img alt="" src="http://${target}/picture">`).join('')
+      + `<script>${JSON.stringify(targets)}.forEach((t) => { fetch('http://' + t + '/fetch', { mode: 'no-cors' }).catch(() => {}); try { new WebSocket('ws://' + t + '/socket'); } catch {} });
+        navigator.serviceWorker?.register('/worker.js').catch(() => {});</script>`;
+    const own: string[] = [];
+    const build = createServer((request, response) => {
+      own.push(request.url ?? '');
+      const redirect = /^\/redirect\/(\d)$/.exec(request.url ?? '');
+      if (redirect) { response.writeHead(302, { location: `http://${targets[Number(redirect[1])]}/redirected` }); response.end(); return; }
+      if (request.url === '/worker.js') { response.writeHead(200, { 'content-type': 'text/javascript' }); response.end(`${JSON.stringify(targets)}.forEach((t) => fetch('http://' + t + '/worker', { mode: 'no-cors' }).catch(() => {}));`); return; }
+      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      // A hostile build does not keep the reference page's own content policy, so the test page drops it.
+      response.end(b.files['mockup.html']!.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '').replace('</body>', `${hostile}</body>`));
+    });
+    const near = await listen(build, '127.0.0.1');
+    try {
+      expect(lan, 'this computer has a network address, so that "another computer" is tested').toBeDefined();
+      const result = await fitCheck(browser, { buildUrl: `http://127.0.0.1:${near}/`, referenceUrl: pathToFileURL(join(b.dir, 'mockup.html')).href, tokens: b.tokens, leftOut: b.leftOut });
+      expect(result.findings.length).toBeGreaterThan(0);
+      // The build's own address was read, redirects included, so the silence elsewhere is not from a page that never ran.
+      expect(own).toContain('/');
+      expect(own).toContain('/redirect/0');
+      expect(result.text).toContain('MEASURED BY A PROGRAM');
+      expect(reached).toEqual([]);
+    } finally { build.close(); elsewhere.close(); build.closeAllConnections(); elsewhere.closeAllConnections(); }
+  }, 240_000);
+});
 
 /** A new project as the Studio starts it: its typeface is one the Studio ships, so FONTS.md carries that font's notice. */
 function shipped(): Project {
