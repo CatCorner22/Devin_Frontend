@@ -49,7 +49,7 @@ function face(id: FontId): string {
   if (hit !== undefined) return hit;
   const data = DATA[id];
   const family = FONTS[id].stack.split(',')[0]?.replace(/"/g, '').trim() ?? '';
-  const css = data ? `@font-face{font-family:"${family}";src:url("${data}") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}` : '';
+  const css = data ? `@font-face{font-family:"${family}";src:url("${data}") format("woff2");font-weight:100 900;font-style:normal;font-display:block}` : '';
   cache.set(id, css);
   return css;
 }

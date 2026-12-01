@@ -13,14 +13,17 @@ fitting: it has Claude build one screen from the Prescription, then measures the
 
 - **The Prescription itself.** It must be exactly what the Studio wrote, or nothing is measured against it.
 - **Token fit.** Every color, typeface and corner radius of the build is one of the design's, or one the reference page draws.
-- **Reference fit.** The build has the headings, landmarks, buttons, fields and links of the reference, in the same order and about the same places.
+- **Reference fit.** The build has the page title, headings, landmarks, buttons, fields and links of the reference, in the same order, in about the same places, with the same colors, backgrounds and weights of letters. A part that is too tall is reported once, where the difference begins, with both heights. The reference page's own navigation between the two reference pages is not part of the design and is ignored.
 - **The kit's page checks**: reading comfort, behavior, states, craft rules, and signs of a page made without care.
-- **The axe scanner**: no serious or critical fault.
+- **The axe scanner**: a serious or critical fault is a blocker; a moderate or minor fault is reported and is not a blocker.
+- **Three floors of the Fitter's own**: every part that takes the keyboard focus is on the page; the viewport line is there and allows zoom; the page asks for nothing from another address (a remote script, typeface, style sheet, picture or analytics tag).
 
 ## The honest receipt
 
-Every receipt keeps three things apart: what a program **measured**, what the model **judged** (the program writes
-"nothing" there), and what **a person must still check**. A receipt never says that a page meets a standard.
+Every receipt keeps three things apart under headings in capitals: what a program **measured** (MEASURED BY A PROGRAM,
+and beside it NOT MEASURED), what the model **judged** (JUDGED BY THE MODEL; the program writes "Nothing" there), and what
+**a person** answered or **must still check** (ANSWERED BY A PERSON, A PERSON MUST STILL CHECK). The receipt lists the
+failures first, each once with its widths; `receipt-<page>-full.txt` holds one line for each rule at each width. A receipt never says that a page meets a standard.
 
 ## What can go wrong
 
@@ -29,6 +32,8 @@ Every receipt keeps three things apart: what a program **measured**, what the mo
 - A typeface that the computer does not have is drawn as a fallback; the receipt lists the typeface rule as not measured.
 - The walks with the keyboard through a window over the page, a row of tabs and the Tab order are not run yet; the receipt lists them as not measured where they apply.
 - A blocker is a floor that fails. A page with no blocker can still have faults that only a person finds.
-- The check measures inside the page it is checking. A build whose own script is written to deceive the check (for example, one that hides a fault while it is measured) can get a receipt that is better than the page. The check is for a build your own tools made, not for a stranger's page.
+- The check runs its measurements in a room of the browser that the page's own scripts cannot reach, and the browser does not tell the page that a program drives it. A page can still be written to act one way under the check and another way for a visitor (for example by the size of the window or the time); the receipt states this limit. The check is for a build your own tools made, not for a stranger's page.
+- A page that never finishes loading, or that takes longer than 60 seconds to measure at one width, gets a receipt that begins "THE CHECK DID NOT FINISH", and the command exits with 1.
+- The command writes only plain files into its output folder. It stops, and writes nothing, when that folder or a file in it is a link to another place.
 - A check counts as a repair round only when the build changed since the check before it. A check of another build, or a check with nothing left to repair, starts the count again.
-- The build's page can reach only its own address. A build that needs another address to draw (a remote picture, an API on another port) is drawn without it.
+- The build's page can reach only its own address. A build that needs another address to draw (a remote picture, an API on another port) is drawn without it, and the request is reported as a blocker. A build given as a file is served from its own folder on this computer, so it can read the files beside it and no other.

@@ -3,7 +3,7 @@ import { jsonBlock } from './content.js';
 import type { ExportModel } from './types.js';
 
 export function fontRules(model: ExportModel): string {
-  return model.fonts.map((font) => `@font-face{font-family:${FONTS[font.id].stack.split(',')[0]};src:url("${font.woff2DataUrl}") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}`).join('\n');
+  return model.fonts.map((font) => `@font-face{font-family:${FONTS[font.id].stack.split(',')[0]};src:url("${font.woff2DataUrl}") format("woff2");font-weight:100 900;font-style:normal;font-display:block}`).join('\n');
 }
 
 export function renderFontNotes(model: ExportModel): string {

@@ -3,7 +3,7 @@
 // It judges nothing itself: every line it writes is a measurement, or a question it hands to a person.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import type { Browser, Page } from 'playwright';
+import type { Browser, CDPSession, Page } from 'playwright';
 import { KIT_RULES, REPAIR_ROUNDS, comparePixels, grade, receipt, receiptText, repairPlan, withoutUnsetRules, type Finding, type GradeResult, type Receipt, type RepairPlan, type RuleRecord } from '../../packages/kit/src/index.js';
 import * as pageChecks from '../../packages/kit/src/page-checks/index.js';
 import { FITTER_RULES } from './rules.js';
@@ -12,6 +12,15 @@ export const FIT_WIDTHS = [375, 768, 1280] as const;
 /** The width at which the reflow floor is measured (the kit's record of it). */
 const REFLOW_WIDTH = 320;
 const HEIGHT = 800;
+/** The longest one width may take. A page that never loads, loops without end or is too large to measure stops here. */
+const WIDTH_LIMIT = 60_000;
+/** The longest one measurement inside the page may take. */
+const STEP_LIMIT = 20_000;
+/**
+ * How the browser must be started for a check. The first switch stops the browser from telling the page that a program
+ * drives it. The second stops calls between browsers (WebRTC) from sending anything past the proxy, which carries nothing.
+ */
+export const FIT_BROWSER_ARGS = ['--disable-blink-features=AutomationControlled', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'] as const;
 const CHECKS = pageChecks as unknown as Record<string, (...args: never[]) => unknown>;
 /** `focusIsVisible` moves the focus and so sets off the page's own handlers; it runs last. `tokenFit` and the reflow check run apart. */
 const ORDER = [...Object.keys(CHECKS).filter((fn) => !['focusIsVisible', 'tokenFit', 'noSidewaysScroll'].includes(fn)), 'focusIsVisible'];
@@ -30,7 +39,7 @@ export interface FitInput {
   /** Earlier rounds of findings, oldest first, for the repair plan. */
   earlier?: readonly (readonly Finding[])[];
 }
-export interface WidthResult { width: number; findings: Finding[]; changedShare: number; build: Uint8Array; reference: Uint8Array; /** The build's whole page as the browser holds it, so a change below the first screen is seen. */ source: string }
+export interface WidthResult { /** Why this width could not be measured, when it could not. */ stopped?: string; width: number; findings: Finding[]; changedShare: number; build: Uint8Array; reference: Uint8Array; /** The build's whole page as the browser holds it, so a change below the first screen is seen. */ source: string }
 export interface FitResult {
   findings: Finding[];
   rules: RuleRecord[];
@@ -40,21 +49,58 @@ export interface FitResult {
   receipt: Receipt;
   plan: RepairPlan;
   widths: WidthResult[];
+  /** One line for each width the check could not finish. A check with a line here has not passed, whatever its grade. */
+  stopped: string[];
   text: string;
   /** The receipt without its last line, which names the repair round. */
   body: string;
+  /** The receipt in its long form: one line for each rule at each width, as the kit writes it. */
+  full: string;
 }
 
-const at = (width: number, finding: Finding): Finding => ({ ...finding, where: `${width} px: ${finding.where ?? 'the page'}` });
+const firstLine = (message: string): string => (message.split('\n')[0] ?? '').slice(0, 160);
+/** The receipt's own headings. Words from the page under test may not repeat them, so no page can forge a line of the receipt. */
+const OWN_WORDS = /measured by a program|answered by a person|not measured|a person must still check|judged by the model|repair round|the check did not finish/gi;
+/** Words that come from the page under test are data: no line breaks, no hidden characters, none of the receipt's headings, and a length limit. */
+export const plain = (text: string, most: number): string => text.replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, ' ').replace(OWN_WORDS, '[words removed]').replace(/\s+/g, ' ').trim().slice(0, most);
+const at = (width: number, finding: Finding): Finding => ({ ...finding, where: `${width} px: ${plain(finding.where ?? 'the page', 100)}`, ...(finding.measured === undefined ? {} : { measured: plain(finding.measured, 400) }) });
+
+/**
+ * A room of its own inside the page (an isolated world): the measuring code sees the page's parts and styles, and the
+ * page's scripts cannot see or change the measuring code, replace the scanner, or break the browser's own functions for it.
+ */
+interface Apart { evaluate: (expression: string) => Promise<unknown> }
+const rooms = new WeakMap<Page, Promise<{ session: CDPSession; contextId: number }>>();
+async function apart(page: Page): Promise<Apart> {
+  let room = rooms.get(page);
+  if (!room) {
+    room = (async () => {
+      const session = await page.context().newCDPSession(page);
+      const { frameTree } = await session.send('Page.getFrameTree');
+      const { executionContextId } = await session.send('Page.createIsolatedWorld', { frameId: frameTree.frame.id, worldName: 'fitter' });
+      return { session, contextId: executionContextId };
+    })();
+    rooms.set(page, room);
+  }
+  const { session, contextId } = await room;
+  return {
+    evaluate: async (expression) => {
+      const answer = await session.send('Runtime.evaluate', { expression, contextId, awaitPromise: true, returnByValue: true, timeout: STEP_LIMIT });
+      if (answer.exceptionDetails) throw new Error(answer.exceptionDetails.exception?.description ?? answer.exceptionDetails.text);
+      return answer.result.value as unknown;
+    }
+  };
+}
+const inPage = async (page: Page, expression: string): Promise<unknown> => (await apart(page)).evaluate(expression);
 
 async function run(page: Page, fn: string, tokens?: Readonly<Record<string, string>>): Promise<Finding[]> {
   const source = String(CHECKS[fn]);
   try {
-    return await page.evaluate(`(${source})(document${tokens ? `, ${JSON.stringify(tokens)}` : ''})`) as Finding[];
+    return await inPage(page, `(${source})(document${tokens ? `, ${JSON.stringify(tokens)}` : ''})`) as Finding[];
   } catch (error) {
     // A check that stops with an error has measured nothing. Its rules are reported as not measured, never as holding.
     const ids = KIT_RULES.filter((rule) => rule.check.kind === 'page-check' && (rule.check.fn === fn || rule.check.also?.includes(fn))).map((rule) => rule.id);
-    return ids.map((ruleId) => ({ ruleId, status: 'could-not-measure' as const, measured: `the check ${fn} stopped: ${error instanceof Error ? error.message.slice(0, 160) : 'unknown error'}` }));
+    return ids.map((ruleId) => ({ ruleId, status: 'could-not-measure' as const, measured: `the check ${fn} stopped: ${error instanceof Error ? firstLine(error.message) : 'unknown error'}` }));
   }
 }
 
@@ -91,20 +137,32 @@ async function referenceTokens(reference: Page, tokens: Readonly<Record<string, 
   return { all, unused, notDrawn };
 }
 
-interface Part { key: string; x: number; y: number }
-/** The parts that give a page its shape: headings, the landmarks, buttons, fields and links, each with its place. */
-const outline = (page: Page): Promise<Part[]> => page.evaluate(() => {
-  const parts: { key: string; x: number; y: number }[] = [];
+export interface Part { key: string; x: number; y: number; w: number; h: number; paint: string }
+/**
+ * The parts that give a page its shape: its title, headings, the landmarks, buttons, fields and links, each with its place,
+ * its size and its paint (text color, background, weight and size of the letters). The reference page carries a small
+ * navigation between the two reference pages; it is scaffolding of the Prescription, not part of the design, so it is left out.
+ */
+const outlineInPage = (): Part[] => {
+  const paint = (el: Element): string => { const style = getComputedStyle(el); return `text ${style.color} on ${style.backgroundColor}, weight ${style.fontWeight}, size ${style.fontSize}`; };
+  const parts: Part[] = [{ key: `title ${document.title.replace(/\s+/g, ' ').trim().slice(0, 80)}`, x: 0, y: 0, w: 0, h: 0, paint: '' }];
+  if (document.body) parts.push({ key: 'the page background', x: 0, y: 0, w: 0, h: 0, paint: paint(document.body) });
   for (const el of document.querySelectorAll<HTMLElement>('h1, h2, h3, header, nav, main, footer, form, button, input, textarea, select, a[href]')) {
+    if (el.closest('nav[aria-label="Reference pages"]')) continue;
     if (el.getClientRects().length === 0 || getComputedStyle(el).visibility !== 'visible') continue;
     const box = el.getBoundingClientRect();
     const words = /^H\d$/.test(el.tagName) || el.tagName === 'BUTTON' || el.tagName === 'A' ? (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60) : el.getAttribute('name') ?? el.getAttribute('type') ?? '';
-    parts.push({ key: `${el.tagName.toLowerCase()} ${words}`.trim(), x: Math.round(box.left + scrollX), y: Math.round(box.top + scrollY) });
+    parts.push({ key: `${el.tagName.toLowerCase()} ${words}`.trim(), x: Math.round(box.left + scrollX), y: Math.round(box.top + scrollY), w: Math.round(box.width), h: Math.round(box.height), paint: paint(el) });
   }
   return parts;
-});
+};
+const outline = async (page: Page): Promise<Part[]> => (await inPage(page, `(${String(outlineInPage)})()`)) as Part[];
 
-/** Compares the parts of the build with the parts of the reference: none missing, none added, the same order, about the same place. */
+/**
+ * Compares the parts of the build with the parts of the reference: none missing, none added, the same order, the same
+ * paint, about the same place. One part that is too tall pushes down every part after it; the comparison reports the place
+ * where the difference begins, once, and not every part that it moved.
+ */
 export function referenceFit(build: readonly Part[], reference: readonly Part[], width: number): Finding[] {
   const fails: Finding[] = [];
   const fail = (where: string, measured: string, fix: string): void => { if (fails.length < 10) fails.push({ ruleId: 'fit-reference', status: 'fails', where, measured, required: 'as on the reference page', fix }); };
@@ -114,15 +172,80 @@ export function referenceFit(build: readonly Part[], reference: readonly Part[],
   for (const [key, n] of inReference) if ((inBuild.get(key) ?? 0) < n) fail(key, `the reference has ${n} of this part and the build has ${inBuild.get(key) ?? 0}`, 'Add the missing part, with the words the reference gives it.');
   for (const [key, n] of inBuild) if ((inReference.get(key) ?? 0) < n) fail(key, `the build has ${n} of this part and the reference has ${inReference.get(key) ?? 0}`, 'Remove the part, or check its words against the reference.');
   if (fails.length === 0) {
-    // The same parts: now their order and their places. A part may sit 5% of the width, and at least 24 px, from its place.
+    // The same parts: now their order, their paint and their places. A part may sit 5% of the width, and at least 24 px, from its place.
     const slack = Math.max(24, width * 0.05);
+    // How far the parts before this one already sit from their places. Only a change in that distance is a new difference.
+    let carried = { x: 0, y: 0 };
     for (const [i, part] of reference.entries()) {
       const other = build[i]!;
       if (other.key !== part.key) { fail(other.key, `this part comes where the reference has "${part.key}"`, 'Put the parts in the order of the reference.'); break; }
-      if (Math.abs(other.x - part.x) > slack || Math.abs(other.y - part.y) > slack) fail(part.key, `at ${other.x}, ${other.y} px; the reference has it at ${part.x}, ${part.y} px`, 'Check the spacing and the layout above and beside this part against the reference.');
+      if (other.paint !== part.paint) fail(part.key, `${other.paint}; the reference has ${part.paint}`, 'Give this part the color, background, weight and size of letters that the reference gives it.');
+      const off = { x: other.x - part.x, y: other.y - part.y };
+      if (Math.abs(off.x - carried.x) > slack || Math.abs(off.y - carried.y) > slack) {
+        const before = i > 0 ? { build: build[i - 1]!, reference: reference[i - 1]! } : undefined;
+        const taller = before && Math.abs(before.build.h - before.reference.h) > 2 ? ` The part before it, "${before.reference.key}", is ${before.build.h} px tall; the reference has it ${before.reference.h} px tall.` : '';
+        fail(part.key, `at ${other.x}, ${other.y} px; the reference has it at ${part.x}, ${part.y} px. The difference begins here: the parts before it sit ${carried.x}, ${carried.y} px from their places.${taller}`, 'Repair this place first: compare the height of the part before it, and the gap between the two, with the reference. The parts after it move with it.');
+        carried = off;
+      }
     }
   }
   return fails.length > 0 ? fails : [{ ruleId: 'fit-reference', status: 'holds' }];
+}
+
+/** Every part that can take the keyboard focus is given it in turn; a part that then lies outside the page, or has no size, is reported. */
+const focusOnScreenInPage = (): { where: string }[] => {
+  const off: { where: string }[] = [];
+  const wide = Math.max(document.documentElement.scrollWidth, innerWidth);
+  const high = Math.max(document.documentElement.scrollHeight, innerHeight);
+  for (const el of document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]')) {
+    if (el.tabIndex < 0 || (el as HTMLButtonElement).disabled || el.getAttribute('type') === 'hidden') continue;
+    if (el.getClientRects().length === 0 || getComputedStyle(el).visibility !== 'visible') continue;
+    el.focus({ preventScroll: true });
+    if (document.activeElement !== el) continue;
+    // A link that slides into view when it takes the focus is measured where it comes to rest.
+    for (const movement of el.getAnimations()) { try { movement.finish(); } catch { /* a movement without end has no resting place */ } }
+    const box = el.getBoundingClientRect();
+    const left = box.left + scrollX;
+    const top = box.top + scrollY;
+    if (box.width < 1 || box.height < 1 || left + box.width <= 0 || top + box.height <= 0 || left >= wide || top >= high) {
+      off.push({ where: `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim() + ` at ${Math.round(left)}, ${Math.round(top)} px` });
+    }
+  }
+  (document.activeElement as HTMLElement | null)?.blur?.();
+  return off;
+};
+async function focusOnScreen(page: Page): Promise<Finding[]> {
+  const off = (await inPage(page, `(${String(focusOnScreenInPage)})()`)) as { where: string }[];
+  return off.length > 0 ? off.slice(0, 10).map(({ where }) => ({ ruleId: 'fit-focus-on-screen', status: 'fails' as const, where, measured: 'this part takes the keyboard focus and is then outside the page, or has no size', required: 'on the page while it has the focus', fix: 'Put the part on the page, at least while it has the focus, or take it out of the keyboard order if it is not meant to be used.' })) : [{ ruleId: 'fit-focus-on-screen', status: 'holds' }];
+}
+
+/** Reads the page's viewport line, the line in the head that tells a phone how wide to draw the page. */
+async function viewportLine(page: Page): Promise<Finding[]> {
+  const content = (await inPage(page, `(() => { const line = document.querySelector('meta[name="viewport" i]'); return line ? String(line.getAttribute('content') || '') : null; })()`)) as string | null;
+  const fail = (measured: string, fix: string): Finding[] => [{ ruleId: 'fit-viewport', status: 'fails', where: 'the head of the page', measured, required: 'a viewport line with width=device-width that allows zoom to 2 times or more', fix }];
+  if (content === null) return fail('the page has no viewport line', 'Add <meta name="viewport" content="width=device-width, initial-scale=1"> to the head.');
+  const set = new Map(content.toLowerCase().split(/[,;]/).map((pair) => { const [name = '', value = ''] = pair.split('='); return [name.trim(), value.trim()] as const; }));
+  if (set.get('width') !== 'device-width') return fail(`the viewport line reads "${content.slice(0, 120)}", without width=device-width`, 'Set width=device-width in the viewport line.');
+  const scalable = set.get('user-scalable');
+  const most = set.get('maximum-scale');
+  if (scalable === 'no' || scalable === '0' || (most !== undefined && Number(most) < 2)) return fail(`the viewport line reads "${content.slice(0, 120)}", which forbids or limits zoom`, 'Remove user-scalable=no and maximum-scale from the viewport line.');
+  return [{ ruleId: 'fit-viewport', status: 'holds' }];
+}
+
+/** What the page asked for from another address while it loaded, and what its own parts name there. The requests themselves were refused. */
+async function ownAddress(page: Page, asked: readonly string[]): Promise<Finding[]> {
+  const named = (await inPage(page, `(() => {
+    const out = [];
+    for (const el of document.querySelectorAll('script[src], link[href], iframe[src], img[src], video[src], audio[src], source[src], embed[src], object[data]')) {
+      if (el.tagName === 'LINK' && !/stylesheet|preload|modulepreload|icon|manifest|preconnect|dns-prefetch/i.test(el.getAttribute('rel') || '')) continue;
+      const address = el.getAttribute('src') || el.getAttribute('href') || el.getAttribute('data') || '';
+      let target; try { target = new URL(address, location.href); } catch { continue; }
+      if ((target.protocol === 'http:' || target.protocol === 'https:') && target.origin !== location.origin) out.push(el.tagName.toLowerCase() + ' from ' + target.host);
+    }
+    return out;
+  })()`)) as string[];
+  const all = [...new Set([...named, ...asked])];
+  return all.length > 0 ? all.slice(0, 10).map((what) => ({ ruleId: 'fit-own-address', status: 'fails' as const, where: what, measured: 'the page asks for this from another address', required: 'nothing from another address', fix: 'Ship the file with the page, or remove it. The Prescription allows no remote script, typeface or analytics.' })) : [{ ruleId: 'fit-own-address', status: 'holds' }];
 }
 
 const require = createRequire(import.meta.url);
@@ -130,47 +253,91 @@ let axeSource: string | undefined;
 async function axeScan(page: Page): Promise<Finding[]> {
   axeSource ??= readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   try {
-    await page.evaluate(axeSource);
-    const violations = await page.evaluate(async () => {
-      const result = await (window as unknown as { axe: { run: (doc: Document, options: object) => Promise<{ violations: { id: string; impact: string | null; help: string; nodes: { target: unknown[] }[] }[] }> } }).axe.run(document, { resultTypes: ['violations'] });
-      return result.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, target: String(v.nodes[0]?.target[0] ?? '') }));
-    });
-    const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-    return serious.length > 0 ? serious.slice(0, 10).map((v) => ({ ruleId: 'fit-axe', status: 'fails' as const, where: v.target.slice(0, 80), measured: `axe rule ${v.id} (${v.impact}): ${v.help}`.slice(0, 200), required: 'no serious or critical fault', fix: 'Repair the part that the axe rule names.' })) : [{ ruleId: 'fit-axe', status: 'holds' }];
+    // The scanner is loaded and run in the Fitter's own room, so a page script cannot replace it or answer for it.
+    await inPage(page, `${axeSource};0`);
+    const violations = await inPage(page, `axe.run(document, { resultTypes: ['violations'] }).then((result) => result.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, target: String((v.nodes[0] && v.nodes[0].target[0]) || '') })))`) as { id: string; impact: string | null; help: string; target: string }[];
+    const lines = (ruleId: string, grave: boolean): Finding[] => {
+      const found = violations.filter((v) => (v.impact === 'serious' || v.impact === 'critical') === grave);
+      const required = grave ? 'no serious or critical fault' : 'no moderate or minor fault';
+      return found.length > 0 ? found.slice(0, 10).map((v) => ({ ruleId, status: 'fails' as const, where: v.target.slice(0, 80), measured: `axe rule ${v.id} (${v.impact ?? 'no grade'}): ${v.help}`.slice(0, 200), required, fix: 'Repair the part that the axe rule names.' })) : [{ ruleId, status: 'holds' }];
+    };
+    return [...lines('fit-axe', true), ...lines('fit-axe-lesser', false)];
   } catch (error) {
-    return [{ ruleId: 'fit-axe', status: 'could-not-measure', measured: `the axe scanner stopped: ${error instanceof Error ? error.message.slice(0, 160) : 'unknown error'}` }];
+    const measured = `the axe scanner stopped: ${error instanceof Error ? firstLine(error.message) : 'unknown error'}`;
+    return [{ ruleId: 'fit-axe', status: 'could-not-measure', measured }, { ruleId: 'fit-axe-lesser', status: 'could-not-measure', measured }];
   }
 }
 
 /** Port 9 is the 'discard' port; nothing answers there, so a connection sent to this proxy fails. */
 const DEAD_PROXY = 'http://127.0.0.1:9';
 
-async function open(browser: Browser, url: string, width: number): Promise<Page> {
+interface Opened { page: Page; /** True once the page tried to leave its address after it loaded. */ left: () => boolean; /** What the page asked for from another address; each request was refused. */ asked: string[] }
+async function open(browser: Browser, url: string, width: number, opened: Page[]): Promise<Opened> {
   // The page under test is data. It gets no network beyond its own address, and its scripts are left as the builder wrote them.
   const origin = new URL(url);
-  // Three guards, because one request filter does not see everything. A proxy that nothing listens on takes every connection
-  // that is not to the build's own address, whatever starts it: a redirect, a
-  // socket, a worker. The filters then hold the page to its own address on this computer. Service workers are off, because
-  // a worker's requests pass no filter.
-  const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: 1, serviceWorkers: 'block', proxy: { server: DEAD_PROXY, ...(origin.protocol === 'file:' ? {} : { bypass: origin.host }) } });
+  // Guards in layers, because one request filter does not see everything. A proxy that nothing listens on takes every
+  // connection that is not to the build's own address, whatever starts it: a redirect, a socket, a worker. '<-loopback>'
+  // is needed because a browser otherwise sends addresses on this computer past the proxy. The filters then hold the page
+  // to its own address. Service workers are off, because a worker's requests pass no filter. A page opened from a file
+  // may read that one file and no other, so it cannot show another file of this computer in its picture.
+  const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: 1, serviceWorkers: 'block', acceptDownloads: false, proxy: { server: DEAD_PROXY, bypass: origin.protocol === 'file:' ? '<-loopback>' : `<-loopback>,${origin.host}` } });
   const own = (address: string): boolean => {
     const target = new URL(address);
-    return target.protocol === 'file:' || target.protocol === 'data:' || target.protocol === 'blob:' || (origin.protocol !== 'file:' && target.host === origin.host);
+    if (target.protocol === 'data:' || target.protocol === 'blob:') return true;
+    if (origin.protocol === 'file:') return target.protocol === 'file:' && target.pathname === origin.pathname;
+    return target.protocol === origin.protocol && target.host === origin.host;
   };
-  await context.route('**/*', (route) => (own(route.request().url()) ? route.continue() : route.abort()));
-  await context.routeWebSocket(/.*/, (socket) => { if (own(socket.url().replace(/^ws/, 'http'))) socket.connectToServer(); else void socket.close(); });
   const page = await context.newPage();
-  await page.goto(url, { waitUntil: 'load' });
+  opened.push(page);
+  let loaded = false;
+  let left = false;
+  const asked: string[] = [];
+  const note = (kind: string, address: string): void => { try { const target = new URL(address); asked.push(target.protocol === 'file:' ? `${kind} for another file of this computer` : `${kind} to ${target.host}`); } catch { asked.push(`${kind} to an address that cannot be read`); } };
+  await context.route('**/*', (route) => {
+    const request = route.request();
+    // Once loaded, the page stays where it is: a page that moves itself to another address would be measured as something else.
+    if (loaded && request.isNavigationRequest() && request.frame() === page.mainFrame()) { left = true; return route.abort(); }
+    if (own(request.url())) return route.continue();
+    note(`a request (${request.resourceType()})`, request.url());
+    return route.abort();
+  });
+  await context.routeWebSocket(/.*/, (socket) => { if (own(socket.url().replace(/^ws/, 'http'))) socket.connectToServer(); else { note('a socket', socket.url().replace(/^ws/, 'http')); void socket.close(); } });
+  await page.goto(url, { waitUntil: 'load', timeout: STEP_LIMIT });
+  loaded = true;
   await page.waitForTimeout(400); // a page may move its content just after it loads; the layout-shift check needs that to have happened
   // A typeface that is still loading would be measured, and drawn, as its fallback.
-  await page.evaluate(() => document.fonts.ready.then(() => undefined)).catch(() => undefined);
-  return page;
+  await inPage(page, 'document.fonts.ready.then(() => undefined)').catch(() => undefined);
+  return { page, left: () => left || !own(page.url()), asked };
+}
+
+/** What a width reports when the check could not finish there: every rule a program measures is 'not measured', with the reason. */
+function stoppedWidth(width: number, reason: string): WidthResult {
+  const findings = [...KIT_RULES, ...FITTER_RULES].filter((rule) => rule.check.kind !== 'person').map((rule): Finding => at(width, { ruleId: rule.id, status: 'could-not-measure', measured: `the check stopped: ${reason}` }));
+  return { stopped: `${width} px: ${plain(reason, 200)}`, width, findings, changedShare: Number.NaN, build: new Uint8Array(), reference: new Uint8Array(), source: '' };
 }
 
 async function measureWidth(browser: Browser, input: FitInput, width: number): Promise<WidthResult> {
-  const reference = await open(browser, input.referenceUrl, width);
-  const build = await open(browser, input.buildUrl, width);
+  const opened: Page[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const work = measure(browser, input, width, opened);
+  work.catch(() => undefined);
   try {
+    const first = await Promise.race([work, new Promise<'late'>((done) => { timer = setTimeout(() => done('late'), WIDTH_LIMIT); })]);
+    return first === 'late' ? stoppedWidth(width, `the page was not measured within ${WIDTH_LIMIT / 1000} seconds`) : first;
+  } catch (error) {
+    const message = error instanceof Error ? firstLine(error.message) : 'unknown error';
+    return stoppedWidth(width, /Timeout \d+ms exceeded/.test(message) ? `the page did not finish loading within ${STEP_LIMIT / 1000} seconds` : message);
+  } finally {
+    clearTimeout(timer);
+    // Not waited for: a page that hangs may never close, and the caller closes the browser.
+    for (const page of opened) void page.context().close().catch(() => undefined);
+  }
+}
+
+async function measure(browser: Browser, input: FitInput, width: number, opened: Page[]): Promise<WidthResult> {
+  const { page: reference } = await open(browser, input.referenceUrl, width, opened);
+  const { page: build, left, asked } = await open(browser, input.buildUrl, width, opened);
+  {
     const findings: Finding[] = [];
     // Both pictures show the page at rest: a movement caught halfway would differ between two drawings of the same page.
     const referenceShot = await reference.screenshot({ fullPage: false, animations: 'disabled', caret: 'hide' });
@@ -179,33 +346,44 @@ async function measureWidth(browser: Browser, input: FitInput, width: number): P
     const { all, unused, notDrawn } = await referenceTokens(reference, input.tokens);
     for (const finding of await run(build, 'tokenFit', all)) {
       // A color the reference itself never uses is no fault of the build.
-      if (finding.ruleId === 'fit-unused-color' && finding.status === 'fails' && unused.has(finding.where ?? '')) continue;
+      // Nor is a color that only the reference derives (its name starts with --reference-): the Prescription never gave it to the builder.
+      if (finding.ruleId === 'fit-unused-color' && finding.status === 'fails' && (unused.has(finding.where ?? '') || /--reference-\d/.test(`${finding.where ?? ''} ${finding.measured ?? ''}`))) continue;
       // A typeface of the design that this computer does not have (a system typeface such as Georgia is not shipped with
       // the page) is drawn as a fallback on the reference too. That says nothing about the build, so it is not measured here.
       if (finding.ruleId === 'fit-fonts' && finding.status === 'fails' && notDrawn.has(finding.measured ?? '')) { findings.push({ ruleId: 'fit-fonts', status: 'could-not-measure', measured: `${finding.measured}, on the reference page too: this computer does not have the typeface` }); continue; }
       findings.push(finding);
     }
     if (!findings.some((f) => f.ruleId === 'fit-unused-color')) findings.push({ ruleId: 'fit-unused-color', status: 'holds' });
-    findings.push(...referenceFit(await outline(build), await outline(reference), width));
     findings.push(...await axeScan(build));
     for (const fn of ORDER.filter((name) => name !== 'focusIsVisible')) findings.push(...await run(build, fn));
     await build.setViewportSize({ width: REFLOW_WIDTH, height: HEIGHT });
-    findings.push(...await run(build, 'noSidewaysScroll'));
+    // This one floor is measured in a narrower window than the others, and its line says so.
+    const reflow = (await run(build, 'noSidewaysScroll')).map((finding) => at(REFLOW_WIDTH, finding));
     await build.setViewportSize({ width, height: HEIGHT });
     findings.push(...await run(build, 'focusIsVisible'));
-    const hasWindow = await build.evaluate(() => document.querySelector('dialog, [role="dialog"], [role="alertdialog"], [aria-haspopup="dialog"]') !== null);
-    const hasTabs = await build.evaluate(() => document.querySelector('[role="tablist"], [role="tab"]') !== null);
+    findings.push(...await viewportLine(build));
+    findings.push(...await ownAddress(build, asked));
+    findings.push(...await focusOnScreen(build));
+    const hasWindow = await inPage(build, `document.querySelector('dialog, [role="dialog"], [role="alertdialog"], [aria-haspopup="dialog"]') !== null`) === true;
+    const hasTabs = await inPage(build, `document.querySelector('[role="tablist"], [role="tab"]') !== null`) === true;
     for (const rule of WALK_RULES) {
       const applies = rule.id === 'behavior-dialog-keys' ? hasWindow : rule.id === 'behavior-tabs-keys' ? hasTabs : true;
       findings.push(applies ? { ruleId: rule.id, status: 'could-not-measure', measured: 'this walk with the keyboard needs the names of the parts, which the Fitter does not yet read from a build' } : { ruleId: rule.id, status: 'not-applicable' });
     }
+    // The reference page's own navigation between the two reference pages is scaffolding of the Prescription, not design.
+    // A build may keep it or leave it out, so both pages are measured without it. This is the last measurement on the
+    // pages: the kit's checks above saw the build as it was written.
+    const noScaffold = `document.querySelectorAll('nav[aria-label="Reference pages"]').forEach((el) => el.style.setProperty('display', 'none', 'important')); void document.body.offsetHeight; true`;
+    await inPage(build, noScaffold);
+    await inPage(reference, noScaffold);
+    findings.push(...referenceFit(await outline(build), await outline(reference), width));
     // The pictures are read on an empty page of their own: the page under test may forbid reading data (its content policy), and it is not trusted with the pictures.
-    const blank = await build.context().browser()!.newPage();
-    const changedShare = await likeness(blank, buildShot, referenceShot).finally(() => blank.close());
-    return { width, findings: findings.map((finding) => at(width, finding)), changedShare, build: buildShot, reference: referenceShot, source };
-  } finally {
-    await reference.context().close();
-    await build.context().close();
+    const blank = await browser.newPage();
+    opened.push(blank);
+    const changedShare = await likeness(blank, buildShot, referenceShot);
+    // A page that moved itself to another address was not the build for the whole check, so nothing measured on it counts.
+    if (left()) throw new Error('the page tried to leave its own address during the check');
+    return { width, findings: [...findings.map((finding) => at(width, finding)), ...reflow], changedShare, build: buildShot, reference: referenceShot, source };
   }
 }
 
@@ -225,6 +403,39 @@ async function likeness(page: Page, a: Uint8Array, b: Uint8Array): Promise<numbe
   return share ?? Number.NaN;
 }
 
+/**
+ * The receipt in short: the failures first, each once with the widths at which it was found, and what holds as a count.
+ * The kit's receipt writes one line for each rule at each width, which put the first failure of a real page on line 118.
+ * Nothing is left out of the record: the long form stays in `FitResult.full`.
+ */
+function shortReceipt(paper: Receipt): string {
+  const WIDTH = /‹(\d+) px: /;
+  // One line for the same result at several widths.
+  const merged = (lines: readonly { plain: string; result: string }[]): string[] => {
+    const seen = new Map<string, string[]>();
+    for (const line of lines) {
+      const width = WIDTH.exec(line.result)?.[1];
+      const text = `${line.plain} ${line.result.replace(WIDTH, '‹')}`;
+      const widths = seen.get(text) ?? [];
+      if (width && !widths.includes(width)) widths.push(width);
+      seen.set(text, widths);
+    }
+    return [...seen].map(([text, widths]) => `- ${text.replace(/\.?$/, '.')}${widths.length > 0 ? ` At ${widths.join(', ')} px.` : ''}`);
+  };
+  const failed = paper.measured.filter((line) => line.result.startsWith('Fails'));
+  const failedRules = new Set(failed.map((line) => line.ruleId));
+  const rulesOf = (start: string): number => new Set(paper.measured.filter((line) => line.result.startsWith(start) && !failedRules.has(line.ruleId)).map((line) => line.ruleId)).size;
+  const list = (rows: string[]): string => (rows.length > 0 ? rows.join('\n') : '- Nothing.');
+  return [
+    `Grade: ${paper.grade.grade}. ${paper.grade.reason}`,
+    `MEASURED BY A PROGRAM\nFails: ${failedRules.size} rule(s).\n${failed.length > 0 ? merged(failed).join('\n') : '- Nothing fails.'}\nHolds: ${rulesOf('Holds')} rule(s), at every width at which each was measured. Does not apply to this page: ${rulesOf('Does not apply')} rule(s). The full receipt names each one.`,
+    `ANSWERED BY A PERSON\n${list(merged(paper.byAPerson))}`,
+    `NOT MEASURED\n${list(merged(paper.notMeasured))}`,
+    `A PERSON MUST STILL CHECK\n${list(paper.forAPerson.map((ask) => `- ${ask}`))}`,
+    'This receipt states what was checked. It does not state that the page meets any standard.',
+  ].join('\n\n');
+}
+
 /** Measures one built page against its reference at the three widths. */
 /** The repair plan and the receipt's last line for a check, given the rounds that came before it. */
 export function replan(result: Pick<FitResult, 'findings' | 'rules' | 'body'>, earlier: readonly (readonly Finding[])[]): Pick<FitResult, 'plan' | 'text'> {
@@ -240,7 +451,12 @@ export async function fitCheck(browser: Browser, input: FitInput): Promise<FitRe
   const result = grade(findings, rules);
   const paper = receipt(findings, rules);
   const likeness = `Likeness to the reference picture (share of the first screen whose pixels differ; a measurement, not a verdict): ${widths.map((w) => `${w.width} px: ${Number.isNaN(w.changedShare) ? 'not measured' : `${Math.round(w.changedShare * 100)}%`}`).join(', ')}.`;
-  const body = [receiptText(paper), '', 'Judged by the model: nothing. This receipt is written by a program, which measures and does not judge.', '', likeness].join('\n');
+  const stopped = widths.flatMap((w) => (w.stopped ? [w.stopped] : []));
+  const head = stopped.length > 0 ? ['THE CHECK DID NOT FINISH. This is not a pass. Where it stopped, every rule is reported as not measured.', ...stopped.map((line) => `- ${line}`), ''] : [];
+  const limit = 'A limit of every check by a program: a page that is written to act one way under the check and another way for a visitor is not caught.';
+  const close = ['', 'JUDGED BY THE MODEL', '- Nothing. This receipt is written by a program, which measures and does not judge.', '', limit, '', likeness];
+  const body = [...head, shortReceipt(paper), ...close].join('\n');
+  const full = [...head, receiptText(paper), ...close].join('\n');
   const { plan, text } = replan({ findings, rules, body }, input.earlier ?? []);
-  return { findings, rules, grade: result, blockers: result.failedFloors, receipt: paper, plan, widths, text, body };
+  return { findings, rules, grade: result, blockers: result.failedFloors, receipt: paper, plan, widths, stopped, text, body, full };
 }

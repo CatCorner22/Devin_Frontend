@@ -1,6 +1,17 @@
 # Progress
 
-## Current milestone: M7 — the Fitter (built; the gate review has not run)
+## Current milestone: M7 — the Fitter (gate review run: blockers found and repaired; an independent re-check has not run)
+
+**The gate (2026-12-01).** Three reviewers examined commit `a46a881`: the security attacker found 7 blockers, the first-time user 2, the drift and truth auditor none (4 majors). The automated review raised 6 findings. All are in `redteam/FINDINGS.md` (rows M7-S, M7-U, M7-D, M7-AR), with the raw reports beside it. The repairs are recorded in D93. The lead's own exit test had passed because the planted defects were the lead's own: the first-time user planted 30 others and the check missed 12.
+
+**After the repairs.** The check has three more floors of its own (focus on the page, the viewport line, nothing asked from another address) and reports the scanner's lesser faults; it compares title, background, colors and weights with the reference and reports a position difference once, where it begins; it runs where the page's scripts cannot reach it, with no way out to another address; a page that never finishes gets a receipt that says so. The printed receipt lists failures first. The fitter suite now has 47 tests: 4 faithful builds, 25 planted defects, 6 tests with the first-time user's defects, 3 on widths and unset rules, 4 against a hostile build, 5 on the command.
+
+**Checks on the repair commit.** `npm run check` passes 2,590 unit tests; `npm run e2e` passes 845 browser tests; the export validators pass.
+
+**Still open, so M7 is not complete.** (1) No independent re-check of the repairs. (2) Two findings are recorded and not repaired: M7-D-F7 (a planted defect raises a second blocker of the kit) and M7-D-F10 (the kit's grade name "Meets floor" beside open person-only floors; changing it needs the owner). (3) The check does not compare body words. (4) Wording in a page that sounds like an instruction, in plain words, still reaches the receipt as page text. (5) Everything under "What this does not show" below, except item 6.
+
+The four paragraphs below describe the Fitter as first built, before the gate; the counts in them are those of commit `a46a881`.
+
 
 **What exists (2026-12-01).** The Fitter is in `plugin/`: three commands for Claude Code (`/fit-build`, `/fit-check`, `/fit-repair`), the measuring code (`plugin/src/check.ts`), the command an owner or Claude runs (`plugin/scripts/fit-check.mjs`), and the Fitter's two own rules (`plugin/src/rules.ts`, D92). The check first proves the Prescription is the one the Studio wrote, then draws the build and the reference page at 375, 768 and 1280 px and measures: token fit, fit with the reference (the same parts, order and places), every page check of the kit, the reflow floor at 320 px, and the axe scanner. It writes the Honest receipt, pictures of the build and the reference, and a repair plan that stops after three rounds. The kit is now connected: the grade leaves out the craft rules a project does not set (`craftLeftOut`, `withoutUnsetRules`) and never a floor.
 

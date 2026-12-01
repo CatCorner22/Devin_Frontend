@@ -1,5 +1,72 @@
 # Red-team findings
 
+## M7 gate (2026-12-01)
+
+Three reviewers examined commit `a46a881` on pull request #18; none of them built the work. Raw reports, as written: `redteam/m7-security-report.md`, `redteam/m7-first-time-user-report.md`, `redteam/m7-drift-report.md`. Verdict: **blockers found** (7 by the security attacker, 2 by the first-time user), so M7 stays open. The automated review of the same commit raised 6 findings. Every test named below is in `apps/studio/e2e/fitter.e2e.ts` unless another file is named. "Repaired" means the builder repaired it and a test covers it; **no independent re-check has run on any row yet**, and M7 does not close before one does.
+
+### Security attacker
+
+| ID | Class | Finding | Repair | Test | State |
+|---|---|---|---|---|---|
+| M7-S-B1 | blocker | A build page reads local files (by navigation or a frame), and they appear in the saved pictures | A build given as a file is served from its own folder at an address on this computer; the page can ask only its own address; a page that leaves its address stops the check | "shows no other file of this computer in a build opened from a file, and stops when the page leaves its address" | Repaired |
+| M7-S-B2 | blocker | The network block is bypassed by redirects, sockets, shared workers and video-call channels (WebRTC) | The browser gets a dead proxy with only the build's address exempt; service workers are blocked; sockets are routed and refused; WebRTC may use the proxy only | "lets no redirect, request, socket or worker of the build reach another address" (it also plants a shared worker and a call channel, and listens on TCP and UDP, on this computer's network address too) | Repaired |
+| M7-S-B3 | blocker | A page that reads `navigator.webdriver` hides faults from the check | The browser no longer reports that a program drives it. A page can still tell a check from a visit by other signs; the README states this limit | "finds the faults of a page that replaces the scanner, breaks the browser's functions and hides its faults from a program" | Repaired, with a recorded limit |
+| M7-S-B4 | blocker | A page replaces `window.axe` and passes the scanner floor | The scanner and every kit check run in a separate script world of the browser that page scripts cannot reach | the same test | Repaired |
+| M7-S-B5 | blocker | An endless loop or a very large page stops the command with no receipt | Each width has 60 seconds and each step 20; a width that does not finish is written as "could not be measured"; the receipt begins "THE CHECK DID NOT FINISH"; exit 1 | "writes a receipt that says the check did not finish, for a page that never stops working" | Repaired |
+| M7-S-B6 | blocker | Links planted in the output folder make the command write over other files | The command refuses an output folder, or an output file, that is a link, and opens each file so that a link is not followed | "refuses to write through a link, and refuses an address, a page name or a folder it cannot use, each with a plain message" | Repaired |
+| M7-S-B7 | blocker | A tampered `rounds-*.json` crashes the command | The file is read against its shape; one that does not fit is set aside, the count starts again, and the receipt says so | "sets aside a count of rounds it did not write, and keeps words from the page out of the receipt's own headings" | Repaired |
+| M7-S-M1 | major | A tampered rounds file uses up the repair budget and changes the plan | The count is bound to the build and to the Prescription; at most three rounds are read | the same test | Repaired |
+| M7-S-M2 | major | Page text reaches the receipt and the plan as text that reads like an instruction | Page text is cut to a length, loses control and format characters, and cannot contain the receipt's own headings. Wording that sounds like an instruction, in plain words, still passes; `fit-repair.md` tells Claude to treat it as data | the same test | Partly repaired; limit recorded |
+| M7-S-m1 | minor | A bad port in the build address crashes the command | The address is parsed; a bad one gets the usage message and exit 2 | "refuses to write through a link, …" | Repaired |
+| M7-S-m2 | minor | A bad `--out` folder gives a stack trace | A plain message and exit 2. The folder is made one level at a time, and only after the Prescription is proven | the same test; "refuses a Prescription that was edited…" | Repaired |
+
+### Confused first-time user
+
+It built Home and Contact by hand and planted 30 defects of its own; the check missed 12. No false blocker on a sound build.
+
+| ID | Class | Finding | Repair | Test | State |
+|---|---|---|---|---|---|
+| M7-U-F1 | blocker | A link that takes the keyboard focus off the page passes | New floor `fit-focus-on-screen`: each part that takes the focus is focused and must be on the page | "a link that takes the keyboard focus off the page is a blocker" | Repaired |
+| M7-U-F2 | blocker | A page with no viewport line, or one that forbids zoom, passes | New floor `fit-viewport` | "a page that forbids zoom, and a page with no viewport line, are blockers" | Repaired |
+| M7-U-F3 | major | Colors that only the reference page derives (`--reference-*`) fail a build that cannot know them | Such a color is not counted against the build | "a build without the reference page's own navigation…, and without its derived line colors, fails nothing for that" | Repaired |
+| M7-U-F4 | major | Scaffolding of the reference page is treated as required content | The navigation between the two reference pages is left out of the comparison on both pages; `fit-build.md` names the scaffolding to leave out | the same test | Repaired for the navigation. The two scaffolding sentences are body text, which the check does not compare |
+| M7-U-F5 | major | The repair plan lists every part pushed down, not the part that is too tall | A position difference is reported once, where it begins, with the heights of the part before it | "one part that is too tall is reported once, where the difference begins"; `plugin/test/reference-fit.test.ts` | Repaired |
+| M7-U-F6 | major | Repeated or unrelated checks use up repair rounds | A round is a check of a changed build with the same Prescription; a repeat, another build or a clean check uses none. The mark of a check leaves out figures that differ between two runs of one page | "exits 0 on a faithful build, 1 on a blocker, … stops the repair after three rounds" | Repaired |
+| M7-U-F7 | major | The receipt is too long; the first failure is on line 118 | The receipt lists failures first, each once with its widths, and counts what holds; `receipt-<page>-full.txt` keeps every line | "reports no blocker and no failed rule…" reads the short receipt; the command test reads both files | Repaired |
+| M7-U-F8 | major | A wrong background in a color of the design passes | The comparison includes the page background and each part's colors, weight and size | "a background in a color of the design…, a wrong title and a heavier letter are reported" | Repaired for the parts the check compares (title, page, headings, landmarks, buttons, fields, links) |
+| M7-U-F9 | major | A remote script, typeface or analytics tag passes | New floor `fit-own-address`: what the page names in its markup, and what it asks for while it loads | "a remote script, a remote typeface sheet and an analytics tag are blockers, whether or not the page lets them load" | Repaired |
+| M7-U-F10 | minor | `--page about` measures Home; a wrong page gives no hint; two checks at once print a port message; links and body words are not compared; "Meets floor" beside failed rules | `--page` takes only `home` or `contact`; a wrong page fails on its title; the Studio loader opens no socket; links are compared | the tests above | Repaired, except: body words are still not compared, and the grade names are the kit's (see M7-D-F10) |
+
+### Drift and truth auditor
+
+| ID | Class | Finding | Repair | Test | State |
+|---|---|---|---|---|---|
+| M7-D-F1 | major | No test proves that the build is measured at 375 and 768 px | Two defects that show at one width only | "finds a defect that shows at 375 px only, and one that shows at 768 px only" | Repaired |
+| M7-D-F2 | major | The network block is claimed and untested | See M7-S-B2 | the containment test | Repaired |
+| M7-D-F3 | major | No Fitter test proves that the grade leaves out unset craft rules | The same page is checked with and without the list | "grades without the craft rules the project does not set, and with them when none is left out" | Repaired |
+| M7-D-F4 | major | Stale statements in `PLAN.md`, the kit README and `guarantees.md` | Each line now states what is built | none (records) | Repaired |
+| M7-D-F5 | minor | The likeness figure cannot fail a test in the wrong direction | A flawed build must differ by more than 1% | "one part that is too tall…" | Repaired |
+| M7-D-F6 | minor | No test checks that a failed rule or warning is not a blocker | Each planted defect that is no floor must not be a blocker, and each blocker must be a floor | "finds the planted defect: …" (all 25) | Repaired |
+| M7-D-F7 | minor | "Motion that never stops" raises a second blocker, `neuro-text-spacing` | Not repaired: the second blocker is the kit's, on a turning heading. It is a floor, so the new assertion allows it | none | Open, recorded |
+| M7-D-F8 | minor | The reflow finding carries the wrong width | It is labeled 320 px | "labels the reflow floor with the 320 px window it is measured in" | Repaired |
+| M7-D-F9 | minor | The receipt's parts are not like headings | "JUDGED BY THE MODEL" is a heading like the others; README and `fit-check.md` name all five | "reports no blocker and no failed rule…" | Repaired |
+| M7-D-F10 | minor | "Grade: Meets floor" beside open person-only floors | Not changed: the grade names are the kit's (pull request #9), and the same line states how many person-only floors are open | none | Open; a change of the kit's grade names needs the owner |
+| M7-D-F11 | minor | `fit-axe` cites a moving page; `fit-reference` cites this project's plan; both records live outside the Catalog | The axe sources cite the pinned 4.14.0 page. The other two points stand as D92 records them | `plugin/test` (records pass the kit's schema) | Partly repaired |
+| M7-D-F12 | minor | The boundary rule's comment claims more than the rule gives | The comment and `guarantees.md` now say that the command takes tokens, validation and the list of unset rules from the core | none (records) | Repaired |
+
+### Automated review of `a46a881`
+
+| ID | Finding | Repair | State |
+|---|---|---|---|
+| M7-AR-1 | Service workers and sockets pass the network block | Commit `d1972de`; see M7-S-B2 | Repaired |
+| M7-AR-2 | A build's own script can falsify checks that run inside the page | See M7-S-B3 and M7-S-B4 | Repaired, with the recorded limit |
+| M7-AR-3 | The command proved a Prescription against the tests' font notices, so it refused an unchanged Studio export with a shipped typeface | Commit `6d0ca65`: the command loads the Studio's own font notices | Repaired |
+| M7-AR-4 | Every check counted as a repair round | Commit `7456a8f`; see M7-U-F6 | Repaired |
+| M7-AR-5 | `fit-repair.md` could read another screen's plan | Commit `ce29b2c` | Repaired |
+| M7-AR-6 | The reference comparison left out links | Commits `d1972de`, `b4a9a88` (a 25th planted defect) | Repaired |
+
+**Found by the builder during the repairs.** The Studio's own page with a shipped typeface failed the kit's rule "the page keeps its size while it loads": the typeface arrived after the first drawing and moved the text (a measured shift of 0.18 at 1280 px in a plain browser, without the Fitter). The embedded typeface rule now says `font-display: block`, so the text waits for the typeface (D93).
+
 ## M6 gate re-check (2026-12-01)
 
 An independent re-checker (it did not build the work) examined head `bf24294`. Raw report: `redteam/m6-recheck-report.md`. Verdict: **blocker found**. The exporter's own output was correct in every case it built; the faults were in what `validateBundle` accepted. It also judged four of the 24 repairs below only partly done (S-2, S-4, D-2, D-3); the repairs in this table close the cases it named. Each row was reproduced by a test that failed before the repair. A second independent re-check must confirm these before M6 closes.
