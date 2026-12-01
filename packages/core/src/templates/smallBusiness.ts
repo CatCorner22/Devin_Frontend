@@ -19,6 +19,14 @@ export interface FeeItem {
   price: string;
 }
 
+export interface ContactPageContent {
+  title: string;
+  intro: string;
+  directions: string;
+}
+
+export type MockupPage = 'home' | 'contact';
+
 export interface SiteContent {
   business: string;
   /** Short label near the headline, for example a founding year or a locality. */
@@ -46,6 +54,11 @@ export interface SiteContent {
   address: string;
   hours: string;
   footerNote: string;
+  contactPage?: ContactPageContent;
+}
+
+export function contactPageContent(content: SiteContent): ContactPageContent {
+  return content.contactPage ?? { title: content.contactTitle, intro: content.contactBody, directions: content.address };
 }
 
 /** Sample content. The Studio labels it as a sample; the owner replaces it in the Brief Stage. */
@@ -100,6 +113,7 @@ export const MOCKUP_CLOSE_UPS = ['buttons', 'box'] as const;
 export type MockupFocus = (typeof MOCKUP_FOCUSES)[number];
 
 export interface MockupInput {
+  page?: MockupPage;
   params: DesignParams;
   /** Derived CSS custom properties. */
   tokens: Record<string, string>;
@@ -160,6 +174,7 @@ p { margin: 0; text-wrap: pretty; }
 a { color: var(--accent-text); text-underline-offset: 0.22em; text-decoration-thickness: 0.07em; text-decoration-color: color-mix(in oklch, currentColor 45%, transparent); transition: text-decoration-color var(--dur-fast) var(--ease-out); }
 @media (hover: hover) { a:hover { text-decoration-color: currentColor; } }
 .wrap { width: 100%; max-width: var(--page-max); margin-inline: auto; padding-inline: var(--space-6); }
+.preview-fallback { padding-block: var(--space-4); }
 .skip { position: absolute; left: var(--space-4); top: -100px; background: var(--surface); color: var(--text); padding: var(--space-2) var(--space-4); border-radius: var(--radius-small); z-index: 60; }
 .skip:focus { top: var(--space-4); }
 :focus-visible { outline: var(--focus-w) var(--focus-style, solid) var(--focus); outline-offset: 2px; }
@@ -229,7 +244,7 @@ body[data-nav="split-cta"] .nav nav { margin-inline: auto; }
 .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background-image: var(--atmo-image); background-size: var(--atmo-size); -webkit-mask-image: var(--atmo-mask); mask-image: var(--atmo-mask); }
 .hero-grid { display: grid; gap: var(--space-10); align-items: center; }
 /* The headline: never wider than the screen allows, and never smaller than its floor (see --h1-floor in the tokens). */
-.hero h1 { font-size: clamp(var(--h1-floor), calc(var(--text-display) * var(--display-scale)), calc(13vw * var(--display-scale))); max-width: 18ch; padding-block: 0.04em; }
+:is(.hero, .inner-intro) h1 { font-size: clamp(var(--h1-floor), calc(var(--text-display) * var(--display-scale)), calc(13vw * var(--display-scale))); max-width: 18ch; padding-block: 0.04em; }
 .tag { font-size: var(--text-sm); font-weight: 600; color: var(--accent-text); margin-bottom: var(--space-4); }
 body[data-strategy="color-block"] .tag { color: inherit; }
 .lede { font-size: var(--lede-size); line-height: 1.5; max-width: 52ch; margin-top: var(--space-5); color: var(--text-muted); }
@@ -243,7 +258,7 @@ body[data-strategy="color-block"] .hero .btn-primary { background: var(--hero-te
 .hero-media { display: none; }
 .fact-list.hero-facts { display: none; }
 
-body[data-display="ink-gradient"] .hero h1, body[data-display="accent-gradient"] .hero h1 { background: var(--display-fill); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+body[data-display="ink-gradient"] :is(.hero, .inner-intro) h1, body[data-display="accent-gradient"] :is(.hero, .inner-intro) h1 { background: var(--display-fill); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
 
 body[data-hero="centered"] .hero-copy { text-align: center; margin-inline: auto; }
 body[data-hero="centered"] .hero h1, body[data-hero="centered"] .lede { margin-inline: auto; }
@@ -392,13 +407,13 @@ body[data-elevation="flat"] .about .promise, body[data-elevation="tonal"] .about
 .media span { position: relative; background: var(--surface); color: var(--text-muted); font-size: var(--text-xs); font-weight: 600; padding: var(--space-1) var(--space-3); border-radius: var(--radius-small); box-shadow: 0 0 0 1px var(--border), 0 1px 2px var(--recess); }
 
 /* Signature elements: one memorable move */
-body[data-signature="marker"] .hero mark { background: linear-gradient(transparent 56%, var(--marker) 56% 92%, transparent 92%); padding-inline: 0.08em; -webkit-text-fill-color: var(--hero-text); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+body[data-signature="marker"] :is(.hero, .inner-intro) mark { background: linear-gradient(transparent 56%, var(--marker) 56% 92%, transparent 92%); padding-inline: 0.08em; -webkit-text-fill-color: var(--hero-text); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 body[data-signature="big-numerals"] .service .num { display: block; font-size: var(--numeral-size); line-height: 1; letter-spacing: -0.03em; }
 body[data-signature="big-numerals"][data-sections="ledger"] .service .num { font-size: var(--h2-size); padding-top: 0; }
 body[data-signature="color-band"] .facts { background: var(--band-solid-bg); color: var(--band-solid-text); padding-block: var(--space-16); }
 body[data-signature="color-band"] .facts .fact-list dt { font-size: var(--numeral-size); }
 body[data-signature="color-band"][data-strategy="color-block"] .facts { background: var(--band-bg); color: var(--band-text); }
-body[data-signature="outline-type"] .hero mark { color: var(--hero-bg); -webkit-text-fill-color: var(--hero-bg); -webkit-text-stroke: 0.055em var(--hero-text); paint-order: stroke fill; }
+body[data-signature="outline-type"] :is(.hero, .inner-intro) mark { color: var(--hero-bg); -webkit-text-fill-color: var(--hero-bg); -webkit-text-stroke: 0.055em var(--hero-text); paint-order: stroke fill; }
 body[data-signature="corner-tag"] .tag { display: inline-block; background: var(--accent-2); color: var(--on-accent-2); padding: var(--space-1) var(--space-3); border-radius: var(--radius-small); transform: rotate(-2deg); transform-origin: left center; }
 
 /* Expressive motion: one orchestrated entrance. The page is complete at rest, and still previews skip it. */
@@ -415,6 +430,7 @@ body[data-focus]:not([data-focus="top"]) { display: block; min-height: 0; }
 body[data-focus]:not([data-focus="top"]) .site-header, body[data-focus]:not([data-focus="top"]):not([data-focus="buttons"]) .hero { display: none; }
 body[data-focus="services"] .facts, body[data-focus="fees"] .facts, body[data-focus="about"] .facts, body[data-focus="contact"] .facts { display: none; }
 body[data-focus="about"] .services, body[data-focus="contact"] .services, body[data-focus="contact"] .about { display: none; }
+body[data-page="contact"][data-focus="contact"] .inner-intro { display: none; }
 body:is([data-focus="timing"], [data-focus="empty"]) main > :not(.behavior-demo),
 body:is([data-focus="focus"], [data-focus="error"], [data-focus="voice"]) main > :not(.contact) { display: none; }
 body:is([data-focus="timing"], [data-focus="empty"], [data-focus="focus"], [data-focus="error"], [data-focus="voice"]) .site-footer { display: none; }
@@ -427,6 +443,10 @@ body[data-focus="error"] .form .hint, body[data-focus="error"] .form > .voice-he
 body[data-focus="error"] .form > p, body[data-focus="error"] .error-summary, body[data-focus="error"] .field-error { font-size: var(--text-sm); }
 body[data-focus="error"] .error-summary h3 { font-size: inherit; }
 .focus-example { outline: var(--focus-w) var(--focus-style, solid) var(--focus); outline-offset: 2px; }
+.inner-intro { padding-block: var(--space-8); background: var(--hero-bg); color: var(--hero-text); }
+.inner-intro h1 { margin-block: var(--space-4); }
+.inner-intro p { max-width: var(--measure); }
+body[data-page="contact"][data-motion="expressive"]:not([data-still]) .inner-intro { animation: rise var(--dur-slow) var(--ease-out) both; }
 .error-summary, .field-error { border-left: 4px solid var(--text); padding: var(--space-3); }
 .timing-track { position: relative; height: 3rem; border-bottom: 2px solid var(--border); margin-block: var(--space-6); }
 .timing-track span { position: absolute; color: var(--text); }
@@ -543,7 +563,8 @@ export function renderSmallBusiness(input: MockupInput): string {
   /** The attributes of a link. An inert link keeps the look and the keyboard focus of a link and leads nowhere. */
   const link = (target: string): string => (inert ? 'role="link" tabindex="0"' : `href="${e(target)}"`);
   // The facts band moves into the first screen when facts are the emphasis, so that region opens at the top instead.
-  const focus: MockupFocus = input.focus === 'facts' && p.emphasis === 'proof' ? 'top' : (input.focus ?? 'top');
+  const contactFallback = input.page === 'contact' && input.focus !== undefined && (['facts', 'services', 'fees', 'about', 'buttons', 'box'] as MockupFocus[]).includes(input.focus);
+  const focus: MockupFocus = contactFallback || (input.focus === 'facts' && p.emphasis === 'proof') ? 'top' : (input.focus ?? 'top');
   const attrs = [
     `data-nav="${e(p.nav)}"`,
     `data-hero="${e(p.hero)}"`,
@@ -559,6 +580,7 @@ export function renderSmallBusiness(input: MockupInput): string {
     `data-display="${e(p.displayTreatment)}"`,
     `data-motion="${e(p.motion)}"`,
     `data-focus="${e(focus)}"`,
+    ...(input.page === 'contact' ? ['data-page="contact"'] : []),
     ...(overlays.length > 0 ? [`data-overlays="${overlays.join(' ')}"`] : []),
     ...(input.still ? ['data-still'] : []),
   ].join(' ');
@@ -596,7 +618,7 @@ export function renderSmallBusiness(input: MockupInput): string {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="${e(p.theme)}">
-<title>${e(c.business)}</title>
+<title>${input.page === 'contact' ? `${e(contactPageContent(c).title)} · ` : ''}${e(c.business)}</title>
 <style>
 ${fontFaceCss}
 ${tokensToCss(tokens)}
@@ -613,7 +635,9 @@ ${SMALL_BUSINESS_CSS}
   </div>
 </header>
 <main id="main">
+${contactFallback ? '<p class="wrap preview-fallback">That section appears only on the home page. Showing the top of the contact page instead.</p>' : ''}
 ${behavior}
+${input.page === 'contact' ? `<section class="inner-intro"><div class="wrap"><h1>${headlineHtml({ ...c, headline: contactPageContent(c).title })}</h1><p>${e(contactPageContent(c).intro)}</p><h2>Plan your visit</h2><p>${e(contactPageContent(c).directions)}</p></div></section>` : `
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
@@ -646,6 +670,7 @@ ${behavior}
       <figure class="promise card"><p>${e(c.promise)}</p><span>${e(c.business)}</span></figure>
     </div>
   </section>
+  `}
   <section class="block contact" id="contact">
     <div class="wrap contact-grid">
       <div>
