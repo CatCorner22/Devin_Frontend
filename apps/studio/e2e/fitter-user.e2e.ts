@@ -49,6 +49,8 @@ describe('the Fitter on defects that the first-time user planted', () => {
       '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=yes">',
       '<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=0.5">',
       '<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable = no">',
+      '<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes; maximum-scale=5">',
+      '<meta name="viewport" content="width=device-width; user-scalable=no">',
       `${sound}<meta name="viewport" content="width=device-width, maximum-scale=1, user-scalable=no">`
     ]) {
       const locked = await check(b, 'mockup.html', page().replace(line, head));
@@ -56,7 +58,8 @@ describe('the Fitter on defects that the first-time user planted', () => {
     }
     for (const head of [
       '<meta name="viewport" content="width=device-width initial-scale=1">',
-      '<meta name="viewport" content="width=device-width; initial-scale=1; user-scalable=yes; maximum-scale=5">',
+      '<meta name="viewport" content="width=device-width; initial-scale=1">',
+      `${sound}<meta name="viewport">`,
       `<meta name="viewport" content="width=device-width, user-scalable=no">${sound}`
     ]) {
       const free = await check(b, 'mockup.html', page().replace(line, head));

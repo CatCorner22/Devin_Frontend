@@ -243,13 +243,16 @@ async function focusOnScreen(page: Page): Promise<Finding[]> {
 
 /** Reads the page's viewport line, the line in the head that tells a phone how wide to draw the page. */
 async function viewportLine(page: Page): Promise<Finding[]> {
-  // The browser uses the last viewport line of the page. It parts the line at commas, semicolons and spaces, reads a word it
-  // does not know after user-scalable as "no", and reads a word after maximum-scale as a small number.
-  const content = (await inPage(page, `(() => { const lines = document.querySelectorAll('meta[name="viewport" i]'); return lines.length > 0 ? String(lines[lines.length - 1].getAttribute('content') || '') : null; })()`)) as string | null;
+  // The browser uses the last viewport line of the page that has a content. It parts the line at commas and spaces, not at
+  // semicolons: a semicolon stays on the word before it. It reads a word it does not know after user-scalable ("yes;" too)
+  // as "no", reads a number up to its first strange sign, and reads a word after maximum-scale as a small number.
+  const content = (await inPage(page, `(() => { const lines = document.querySelectorAll('meta[name="viewport" i][content]'); return lines.length > 0 ? String(lines[lines.length - 1].getAttribute('content') || '') : null; })()`)) as string | null;
   const fail = (measured: string, fix: string): Finding[] => [{ ruleId: 'fit-viewport', status: 'fails', where: 'the head of the page', measured, required: 'a viewport line with width=device-width that allows zoom to 2 times or more', fix }];
   if (content === null) return fail('the page has no viewport line', 'Add <meta name="viewport" content="width=device-width, initial-scale=1"> to the head.');
-  const set = new Map(content.toLowerCase().replace(/\s*=\s*/g, '=').split(/[,;\s]+/).map((pair) => { const [name = '', value = ''] = pair.split('='); return [name, value] as const; }));
-  if (set.get('width') !== 'device-width') return fail(`the viewport line reads "${content.slice(0, 120)}", without width=device-width`, 'Set width=device-width in the viewport line.');
+  const set = new Map(content.toLowerCase().replace(/\s*=\s*/g, '=').split(/[,\s]+/).map((pair) => { const [name = '', value = ''] = pair.split('='); return [name, value] as const; }));
+  // "width=device-width;" is no width the browser knows, but with initial-scale=1 beside it the page is still drawn at the width of the device.
+  const wide = set.get('width') ?? '';
+  if (!(wide === 'device-width' || (wide.replace(/;+$/, '') === 'device-width' && Number.parseFloat(set.get('initial-scale') ?? '') === 1))) return fail(`the viewport line reads "${content.slice(0, 120)}", without width=device-width`, 'Set width=device-width in the viewport line.');
   const scalable = set.get('user-scalable');
   const most = set.get('maximum-scale');
   const count = (value: string): number => Number.parseFloat(value);
