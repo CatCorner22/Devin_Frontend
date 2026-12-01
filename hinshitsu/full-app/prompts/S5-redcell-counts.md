@@ -4,7 +4,7 @@ You are the same LENS SUB-AGENT as before. This is 1 more duty, set by the chall
 
 ## Files to read
 
-- Repository `CatCorner22/Devin_Frontend`, branch `devin/1796081405-hinshitsu-full-app`, commit `19fbe2f2dca2b89a655183492564dc0cb436259a`.
+- Repository `CatCorner22/Devin_Frontend`, branch `devin/1796081405-hinshitsu-full-app`, commit `84d90ce56c35e926621e51287e7f392570e36951` or later on that branch.
 - The RED CELL's report: `hinshitsu/full-app/audits/redcell-plan.md`.
 - The `ASSUMPTION` entry E-14 (A-1 to A-5) and its `CORRECTION` E-17 in `hinshitsu/full-app/AUDIT-LOG.md`.
 
