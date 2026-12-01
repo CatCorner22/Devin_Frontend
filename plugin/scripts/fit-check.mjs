@@ -60,15 +60,20 @@ async function serve(file) {
   const root = dirname(file);
   // The address begins with a name drawn by chance for this one check, so another program on this computer cannot ask for these files.
   const door = `/${randomBytes(24).toString('hex')}`;
+  // A page that entered by that address carries a pass, so that its own addresses that begin with '/' are answered too.
+  const pass = `fit=${randomBytes(24).toString('hex')}`;
   const server = createServer((request, response) => {
     let path;
     try { path = decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname); } catch { path = '\0'; }
     let target;
     // The real place of the file must lie inside the build's folder: no '..' and no link leads out of it.
-    try { target = path.startsWith(door + '/') ? realpathSync(join(root, path.slice(door.length))) : ''; } catch { target = ''; }
+    const entered = path.startsWith(door + '/');
+    const carries = (request.headers.cookie ?? '').split(/;\s*/).includes(pass);
+    try { target = entered ? realpathSync(join(root, path.slice(door.length))) : carries ? realpathSync(join(root, path)) : ''; } catch { target = ''; }
     if (request.method !== 'GET' || path.includes('\0') || !target.startsWith(root + sep) || !statSync(target).isFile()) { response.statusCode = 404; response.end('Not found'); return; }
     response.setHeader('Content-Type', TYPES[extname(target).toLowerCase()] ?? 'application/octet-stream');
     response.setHeader('Cache-Control', 'no-store');
+    if (entered) response.setHeader('Set-Cookie', `${pass}; Path=/; HttpOnly; SameSite=Strict`);
     response.end(readFileSync(target));
   });
   await new Promise((ready) => server.listen(0, '127.0.0.1', ready));

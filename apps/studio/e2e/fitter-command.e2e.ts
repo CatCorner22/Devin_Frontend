@@ -74,6 +74,18 @@ describe('the fit-check command', () => {
     expect(htm.code, htm.out.slice(-600)).toBe(0);
   }, 600_000);
 
+  it('draws a build whose stylesheet has an address that begins with a slash, as a web server would serve it', async () => {
+    const b = await studioBundle();
+    const site = join(b.dir, 'site');
+    mkdirSync(join(site, 'assets'), { recursive: true });
+    const styles = [...b.files['mockup.html']!.matchAll(/<style>([\s\S]*?)<\/style>/g)];
+    expect(styles).toHaveLength(1);
+    writeFileSync(join(site, 'assets', 'site.css'), styles[0]![1]!);
+    writeFileSync(join(site, 'index.html'), b.files['mockup.html']!.replace(styles[0]![0], '<link rel="stylesheet" href="/assets/site.css">').replace("style-src 'unsafe-inline'", "style-src 'self'"));
+    const result = await command(['--prescription', b.dir, '--build', join(site, 'index.html'), '--out', join(b.dir, 'slash')]);
+    expect(result.code, result.out.slice(-600)).toBe(0);
+  }, 300_000);
+
   it('refuses to write through a link, and refuses an address, a page name or a folder it cannot use, each with a plain message', async () => {
     const b = await studioBundle();
     const victim = join(b.dir, '..', 'victim.txt');
