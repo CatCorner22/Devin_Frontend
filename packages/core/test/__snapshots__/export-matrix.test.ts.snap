@@ -3393,15 +3393,16 @@ body[data-atmosphere="grain"][data-theme="dark"]::after { mix-blend-mode: overla
 body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Header and navigation */
-.site-header { position: var(--header-position); top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
+.site-header { position: static; top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
-   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. The header stays in view only inside
+   the same rule that sets the margins, so no window size (a zoomed one has fractions of a pixel) gets one without the other. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
 @media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  .site-header { position: var(--header-position); }
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
@@ -3993,15 +3994,16 @@ body[data-atmosphere="grain"][data-theme="dark"]::after { mix-blend-mode: overla
 body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Header and navigation */
-.site-header { position: var(--header-position); top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
+.site-header { position: static; top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
-   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. The header stays in view only inside
+   the same rule that sets the margins, so no window size (a zoomed one has fractions of a pixel) gets one without the other. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
 @media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  .site-header { position: var(--header-position); }
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
@@ -7751,15 +7753,16 @@ body[data-atmosphere="grain"][data-theme="dark"]::after { mix-blend-mode: overla
 body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Header and navigation */
-.site-header { position: var(--header-position); top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
+.site-header { position: static; top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
-   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. The header stays in view only inside
+   the same rule that sets the margins, so no window size (a zoomed one has fractions of a pixel) gets one without the other. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
 @media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  .site-header { position: var(--header-position); }
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
@@ -8351,15 +8354,16 @@ body[data-atmosphere="grain"][data-theme="dark"]::after { mix-blend-mode: overla
 body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Header and navigation */
-.site-header { position: var(--header-position); top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
+.site-header { position: static; top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
-   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. The header stays in view only inside
+   the same rule that sets the margins, so no window size (a zoomed one has fractions of a pixel) gets one without the other. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
 @media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  .site-header { position: var(--header-position); }
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
@@ -12083,15 +12087,16 @@ body[data-atmosphere="grain"][data-theme="dark"]::after { mix-blend-mode: overla
 body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Header and navigation */
-.site-header { position: var(--header-position); top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
+.site-header { position: static; top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
-   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. The header stays in view only inside
+   the same rule that sets the margins, so no window size (a zoomed one has fractions of a pixel) gets one without the other. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
 @media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  .site-header { position: var(--header-position); }
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
@@ -12683,15 +12688,16 @@ body[data-atmosphere="grain"][data-theme="dark"]::after { mix-blend-mode: overla
 body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Header and navigation */
-.site-header { position: var(--header-position); top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
+.site-header { position: static; top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
-   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. The header stays in view only inside
+   the same rule that sets the margins, so no window size (a zoomed one has fractions of a pixel) gets one without the other. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
 @media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  .site-header { position: var(--header-position); }
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
@@ -16462,15 +16468,16 @@ body[data-atmosphere="grain"][data-theme="dark"]::after { mix-blend-mode: overla
 body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Header and navigation */
-.site-header { position: var(--header-position); top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
+.site-header { position: static; top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
-   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. The header stays in view only inside
+   the same rule that sets the margins, so no window size (a zoomed one has fractions of a pixel) gets one without the other. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
 @media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  .site-header { position: var(--header-position); }
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
@@ -17062,15 +17069,16 @@ body[data-atmosphere="grain"][data-theme="dark"]::after { mix-blend-mode: overla
 body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Header and navigation */
-.site-header { position: var(--header-position); top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
+.site-header { position: static; top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
-   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. The header stays in view only inside
+   the same rule that sets the margins, so no window size (a zoomed one has fractions of a pixel) gets one without the other. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
 @media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  .site-header { position: var(--header-position); }
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
@@ -20879,15 +20887,16 @@ body[data-atmosphere="grain"][data-theme="dark"]::after { mix-blend-mode: overla
 body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Header and navigation */
-.site-header { position: var(--header-position); top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
+.site-header { position: static; top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
-   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. The header stays in view only inside
+   the same rule that sets the margins, so no window size (a zoomed one has fractions of a pixel) gets one without the other. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
 @media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  .site-header { position: var(--header-position); }
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
@@ -21479,15 +21488,16 @@ body[data-atmosphere="grain"][data-theme="dark"]::after { mix-blend-mode: overla
 body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Header and navigation */
-.site-header { position: var(--header-position); top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
+.site-header { position: static; top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
-   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. The header stays in view only inside
+   the same rule that sets the margins, so no window size (a zoomed one has fractions of a pixel) gets one without the other. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
 @media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  .site-header { position: var(--header-position); }
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
@@ -25239,15 +25249,16 @@ body[data-atmosphere="grain"][data-theme="dark"]::after { mix-blend-mode: overla
 body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Header and navigation */
-.site-header { position: var(--header-position); top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
+.site-header { position: static; top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
-   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. The header stays in view only inside
+   the same rule that sets the margins, so no window size (a zoomed one has fractions of a pixel) gets one without the other. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
 @media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  .site-header { position: var(--header-position); }
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
@@ -25839,15 +25850,16 @@ body[data-atmosphere="grain"][data-theme="dark"]::after { mix-blend-mode: overla
 body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Header and navigation */
-.site-header { position: var(--header-position); top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
+.site-header { position: static; top: 0; z-index: 30; border-bottom: var(--border-w) solid var(--border); background: var(--header-bg); -webkit-backdrop-filter: var(--header-backdrop); backdrop-filter: var(--header-backdrop); }
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
    unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
-   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. The header stays in view only inside
+   the same rule that sets the margins, so no window size (a zoomed one has fractions of a pixel) gets one without the other. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
 @media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  .site-header { position: var(--header-position); }
   body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
   body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { DIRECTIONS, EMPTY_BRIEF, INVISIBLE, MOCKUP_OVERLAYS, REFERENCE_NOTE, applyDirection, createProject, exportPrescription, validateBundle, type ExportPath, type PrescriptionBundle } from '../src/index.js';
+import { DIRECTIONS, EMPTY_BRIEF, INVISIBLE, MOCKUP_OVERLAYS, REFERENCE_NOTE, SMALL_BUSINESS_CSS, applyDirection, createProject, exportPrescription, validateBundle, type ExportPath, type PrescriptionBundle } from '../src/index.js';
 import { SHADCN_ROLES } from '../src/exporters/shadcn.js';
 import { typedTokens } from '../src/exporters/dtcg.js';
 import { exportContext, exportFixtures } from './export-fixtures.js';
@@ -305,4 +305,19 @@ it('exports a project that was never read through parseProject, and writes a car
     expect(text, path).toContain('Line one&#xD;');
   }
   for (const file of withReturn.files) expect(file.text.includes('\r'), file.path).toBe(false);
+});
+
+it('lets a header stay in view only inside the rule that sets the menu-link margins (automated review 8)', () => {
+  // A zoomed window has fractions of a pixel (719.2), which fall between "at most 719" and "at least 720": the header's
+  // position and the margins must come from one rule, so no size gets one without the other.
+  const css = SMALL_BUSINESS_CSS;
+  const rule = '@media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {';
+  const at = css.indexOf(rule);
+  expect(at).toBeGreaterThan(-1);
+  const uses = [...css.matchAll(/var\(--header-position\)/g)].map((m) => m.index);
+  expect(uses).toHaveLength(1);
+  const inside = css.slice(at + rule.length, uses[0]);
+  expect(inside.trim()).toBe('.site-header { position:');
+  expect(css.slice(at, at + 600)).toContain('scroll-margin-top: max(144px, 9rem)');
+  expect(css).not.toMatch(/\.site-header \{[^}]*position:\s*(sticky|fixed)/);
 });
