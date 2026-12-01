@@ -90,6 +90,13 @@ describe('the Fitter on defects that the first-time user planted', () => {
     expect(found(result, 'fit-focus-on-screen')).toBe('');
   }, 240_000);
 
+  it('a link held by a transformed header that scrolls a little and then sticks, and never comes into the window, is a blocker', async () => {
+    const stuck = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Short</title><style>body{margin:0}h1{margin:0;height:50px;font-size:16px;line-height:50px}</style></head>'
+      + '<body><h1>Short</h1><header style="position:sticky;top:0;height:40px;transform:translateX(0)"><a href="#x" style="position:fixed;left:20px;top:815px">Stuck below</a></header><main style="height:770px">Text</main></body></html>';
+    const result = await check(b, 'mockup.html', stuck);
+    expect(found(result, 'fit-focus-on-screen')).toContain('a Stuck below fixed at');
+  }, 240_000);
+
   it('the same link inside a part that only answers size queries stays fixed to the window, and is a blocker', async () => {
     const result = await check(b, 'mockup.html', page().replace('</main>', '<div style="container-type:inline-size"><a href="#fees" style="position:fixed;left:20px;top:3000px">Queried below</a></div></main>'));
     expect(found(result, 'fit-focus-on-screen')).toContain('a Queried below fixed at');

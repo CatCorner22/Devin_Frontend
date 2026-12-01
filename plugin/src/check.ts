@@ -212,24 +212,22 @@ const focusOnScreenInPage = (): { where: string }[] => {
     // A link that slides into view when it takes the focus is measured where it comes to rest.
     for (const movement of el.getAnimations()) { try { movement.finish(); } catch { /* a movement without end has no resting place */ } }
     const box = el.getBoundingClientRect();
-    // A part fixed to the window does not move when the page scrolls, so it must lie inside the window itself. Whether a fixed
-    // part is held by the window or by a part around it is measured, not read from the styles: the page is scrolled a little.
+    // A fixed part may be held by the window, or by a part around it that scrolls, or by one that scrolls and then sticks. Which
+    // one is not read from the styles: the part is measured with the page at its start and at its end, and it must come into
+    // the window somewhere between the two.
     let fixed = false;
     for (let at: HTMLElement | null = el; at && !fixed; at = at.parentElement) fixed = getComputedStyle(at).position === 'fixed';
-    if (fixed) {
-      const from = scrollY;
-      const room = document.documentElement.scrollHeight - innerHeight;
-      // As far as the page can go, down if there is any room below and otherwise up; a page that cannot scroll is its window.
-      const to = room - from >= 1 ? Math.min(room, from + 100) : Math.max(0, from - 100);
-      if (Math.abs(to - from) >= 1) {
-        scrollTo({ top: to, behavior: 'instant' });
-        fixed = Math.abs(el.getBoundingClientRect().top - box.top) < 0.5;
-        scrollTo({ top: from, behavior: 'instant' });
+    if (fixed && box.width >= 1 && box.height >= 1) {
+      const from = { left: scrollX, top: scrollY };
+      scrollTo({ left: 0, top: 0, behavior: 'instant' });
+      const start = el.getBoundingClientRect();
+      scrollTo({ left: document.documentElement.scrollWidth, top: document.documentElement.scrollHeight, behavior: 'instant' });
+      const end = el.getBoundingClientRect();
+      scrollTo({ ...from, behavior: 'instant' });
+      if (Math.min(start.top, end.top) >= innerHeight || Math.max(start.bottom, end.bottom) <= 0 || Math.min(start.left, end.left) >= innerWidth || Math.max(start.right, end.right) <= 0) {
+        off.push({ where: `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim() + ` fixed at ${Math.round(box.left)}, ${Math.round(box.top)} px of a window ${innerWidth} by ${innerHeight} px, and not brought into it by scrolling` });
+        continue;
       }
-    }
-    if (fixed && box.width >= 1 && box.height >= 1 && (box.right <= 0 || box.bottom <= 0 || box.left >= innerWidth || box.top >= innerHeight)) {
-      off.push({ where: `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim() + ` fixed at ${Math.round(box.left)}, ${Math.round(box.top)} px of a window ${innerWidth} by ${innerHeight} px` });
-      continue;
     }
     const left = box.left + scrollX;
     const top = box.top + scrollY;
