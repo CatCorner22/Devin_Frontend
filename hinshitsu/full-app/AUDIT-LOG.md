@@ -252,3 +252,47 @@ Started at S5 in parallel with the 4 other S5 runs. Written when the runtime ret
 - Report: `audits/redcell-plan.md`
 
 Started at S5 in parallel with the 4 other S5 runs. Written when the runtime returned the identifier and before any reply was read.
+
+### E-24 · 2026-12-01T00:58:05Z · FINDING · auditor: RED CELL
+
+- ID: F-1
+- Class: BLOCKER
+- Where: E-15, C2; E-14, A-3; root package.json script e2e
+- Trigger: Fresh clone at 939b443, npm ci, npm run e2e with PW_CHROMIUM unset: exit 1, 28 files failed, 734 tests skipped
+- Violates: C2 and A-3: the command as written cannot pass from the repository alone
+- Raised by: RED CELL, LAUNCH E-23, `audits/redcell-plan.md`, finding F1
+- Lens: recipient experience
+- Forward work stopped: yes — BLOCKER
+
+### E-25 · 2026-12-01T00:58:05Z · FINDING · auditor: RED CELL
+
+- ID: F-2
+- Class: BLOCKER
+- Where: PROGRESS.md line 9
+- Trigger: sed -n 9p PROGRESS.md, then npm run check and the browser suite: the record says 29 files, 2,461 tests, 733 browser tests; the commit gives 33 files, 2,574 tests, 734 browser tests
+- Violates: C11: counts in the records do not match the audited commit
+- Raised by: RED CELL, LAUNCH E-23, `audits/redcell-plan.md`, finding F2
+- Lens: structural integrity
+- Forward work stopped: yes — BLOCKER
+
+### E-26 · 2026-12-01T00:58:06Z · FINDING · auditor: RED CELL
+
+- ID: F-3
+- Class: BLOCKER
+- Where: E-15, C5; apps/studio/e2e/
+- Trigger: grep -rnE 'width: 360|height: 740' apps/studio/e2e/*.ts and read studio.e2e.ts 2927-2940: no Studio screen is tested at 360x740; axe runs at 1440x900 only
+- Violates: C5 names a test that does not exist
+- Raised by: RED CELL, LAUNCH E-23, `audits/redcell-plan.md`, finding F3
+- Lens: recipient experience
+- Forward work stopped: yes — BLOCKER
+
+### E-27 · 2026-12-01T00:58:06Z · FINDING · auditor: RED CELL
+
+- ID: F-4
+- Class: BLOCKER
+- Where: E-7 (D-1)
+- Trigger: git log -1 --format='%h %s' 8b0932a prints a hinshitsu commit, not the app head; E-17 corrects E-14 only
+- Violates: The order ASSUMPTION before DECISION, and C11's premise of 1 named audited commit
+- Raised by: RED CELL, LAUNCH E-23, `audits/redcell-plan.md`, finding F4
+- Lens: structural integrity
+- Forward work stopped: yes — BLOCKER
