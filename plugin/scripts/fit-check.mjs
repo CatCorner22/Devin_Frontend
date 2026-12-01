@@ -2,7 +2,7 @@
 // It first proves the Prescription is exactly what the Studio wrote, then measures the build. It runs from this repository,
 // because it loads the Studio's own code and font files to prove that.
 import { closeSync, constants, existsSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, statSync, writeSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
@@ -55,22 +55,24 @@ const put = (name, data) => {
 };
 
 /** A build given as a file is served from its own folder at an address on this computer, so the page can read its own files and no other file. */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8' };
 async function serve(file) {
   const root = dirname(file);
+  // The address begins with a name drawn by chance for this one check, so another program on this computer cannot ask for these files.
+  const door = `/${randomBytes(24).toString('hex')}`;
   const server = createServer((request, response) => {
     let path;
     try { path = decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname); } catch { path = '\0'; }
     let target;
     // The real place of the file must lie inside the build's folder: no '..' and no link leads out of it.
-    try { target = realpathSync(join(root, path)); } catch { target = ''; }
+    try { target = path.startsWith(door + '/') ? realpathSync(join(root, path.slice(door.length))) : ''; } catch { target = ''; }
     if (request.method !== 'GET' || path.includes('\0') || !target.startsWith(root + sep) || !statSync(target).isFile()) { response.statusCode = 404; response.end('Not found'); return; }
     response.setHeader('Content-Type', TYPES[extname(target).toLowerCase()] ?? 'application/octet-stream');
     response.setHeader('Cache-Control', 'no-store');
     response.end(readFileSync(target));
   });
   await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
-  return { server, url: `http://127.0.0.1:${server.address().port}/${encodeURIComponent(file.slice(root.length + 1))}` };
+  return { server, url: `http://127.0.0.1:${server.address().port}${door}/${encodeURIComponent(file.slice(root.length + 1))}` };
 }
 
 const studio = await loadStudio();
@@ -108,7 +110,7 @@ try {
   if (existsSync(join(out, roundsName))) {
     let saved;
     try { saved = JSON.parse(readFileSync(join(out, roundsName), 'utf8')); } catch { saved = undefined; }
-    const sound = typeof saved === 'object' && saved !== null && typeof saved.build === 'string' && typeof saved.prescription === 'string' && Array.isArray(saved.rounds) && saved.rounds.length <= 3 && saved.rounds.every(isRound);
+    const sound = typeof saved === 'object' && saved !== null && typeof saved.build === 'string' && typeof saved.prescription === 'string' && Array.isArray(saved.rounds) && saved.rounds.length <= 4 && saved.rounds.every(isRound);
     if (!sound) notice = `The count of repair rounds in ${join(out, roundsName)} was not in the shape this command writes, so it was set aside and the count starts again.`;
     else if (saved.build === build && saved.prescription === prescription) kept = saved.rounds;
   }
@@ -124,8 +126,9 @@ try {
     const earlier = kept.length > 0 && kept[kept.length - 1].seen === seen ? kept.slice(0, -1) : kept;
     if (earlier !== kept) result = { ...result, ...replan(result, earlier.map((round) => round.findings)) };
     const text = notice ? `${result.text}\n${notice}` : result.text;
+    // The first check and three repairs are kept. Once they are used up nothing is added, so the count cannot start again.
     // A check with no failure ends the repair: the next failure, if one comes, starts a new count.
-    put(roundsName, JSON.stringify({ build, prescription, rounds: result.plan.stillOpen.length > 0 ? [...earlier, { seen, findings: result.findings }] : [] }));
+    put(roundsName, JSON.stringify({ build, prescription, rounds: result.plan.stillOpen.length > 0 ? [...earlier, { seen, findings: result.findings }].slice(0, 4) : [] }));
     for (const width of result.widths) {
       if (width.build.length > 0) put(`build-${page}-${width.width}.png`, width.build);
       if (width.reference.length > 0) put(`reference-${page}-${width.width}.png`, width.reference);

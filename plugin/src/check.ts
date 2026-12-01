@@ -163,15 +163,22 @@ const outline = async (page: Page): Promise<Part[]> => (await inPage(page, `(${S
  * paint, about the same place. One part that is too tall pushes down every part after it; the comparison reports the place
  * where the difference begins, once, and not every part that it moved.
  */
-export function referenceFit(build: readonly Part[], reference: readonly Part[], width: number): Finding[] {
+export function referenceFit(given: readonly Part[], givenReference: readonly Part[], width: number): Finding[] {
   const fails: Finding[] = [];
   const fail = (where: string, measured: string, fix: string): void => { if (fails.length < 10) fails.push({ ruleId: 'fit-reference', status: 'fails', where, measured, required: 'as on the reference page', fix }); };
   const count = (parts: readonly Part[]): Map<string, number> => { const map = new Map<string, number>(); for (const part of parts) map.set(part.key, (map.get(part.key) ?? 0) + 1); return map; };
+  // The title is compared on its own, so a wrong title does not hide a wrong color or place in the same check.
+  const isTitle = (part: Part): boolean => part.key.startsWith('title ');
+  const titleOf = (parts: readonly Part[]): string => parts.find(isTitle)?.key ?? 'title';
+  const wrongTitle = titleOf(given) !== titleOf(givenReference);
+  if (wrongTitle) fail(titleOf(givenReference), `the build has "${titleOf(given)}"`, 'Give the page the title of the reference page.');
+  const build = given.filter((part) => !isTitle(part));
+  const reference = givenReference.filter((part) => !isTitle(part));
   const inBuild = count(build);
   const inReference = count(reference);
   for (const [key, n] of inReference) if ((inBuild.get(key) ?? 0) < n) fail(key, `the reference has ${n} of this part and the build has ${inBuild.get(key) ?? 0}`, 'Add the missing part, with the words the reference gives it.');
   for (const [key, n] of inBuild) if ((inReference.get(key) ?? 0) < n) fail(key, `the build has ${n} of this part and the reference has ${inReference.get(key) ?? 0}`, 'Remove the part, or check its words against the reference.');
-  if (fails.length === 0) {
+  if (fails.length === (wrongTitle ? 1 : 0)) {
     // The same parts: now their order, their paint and their places. A part may sit 5% of the width, and at least 24 px, from its place.
     const slack = Math.max(24, width * 0.05);
     // How far the parts before this one already sit from their places. Only a change in that distance is a new difference.
@@ -205,6 +212,13 @@ const focusOnScreenInPage = (): { where: string }[] => {
     // A link that slides into view when it takes the focus is measured where it comes to rest.
     for (const movement of el.getAnimations()) { try { movement.finish(); } catch { /* a movement without end has no resting place */ } }
     const box = el.getBoundingClientRect();
+    // A part fixed to the window does not move when the page scrolls, so it must lie inside the window itself.
+    let fixed = false;
+    for (let at: HTMLElement | null = el; at && !fixed; at = at.parentElement) fixed = getComputedStyle(at).position === 'fixed';
+    if (fixed && box.width >= 1 && box.height >= 1 && (box.right <= 0 || box.bottom <= 0 || box.left >= innerWidth || box.top >= innerHeight)) {
+      off.push({ where: `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim() + ` fixed at ${Math.round(box.left)}, ${Math.round(box.top)} px of a window ${innerWidth} by ${innerHeight} px` });
+      continue;
+    }
     const left = box.left + scrollX;
     const top = box.top + scrollY;
     if (box.width < 1 || box.height < 1 || left + box.width <= 0 || top + box.height <= 0 || left >= wide || top >= high) {
@@ -373,7 +387,8 @@ async function measure(browser: Browser, input: FitInput, width: number, opened:
     // The reference page's own navigation between the two reference pages is scaffolding of the Prescription, not design.
     // A build may keep it or leave it out, so both pages are measured without it. This is the last measurement on the
     // pages: the kit's checks above saw the build as it was written.
-    const noScaffold = `document.querySelectorAll('nav[aria-label="Reference pages"]').forEach((el) => el.style.setProperty('display', 'none', 'important')); void document.body.offsetHeight; true`;
+    // The same holds for the two sentences the reference page writes about itself, which /fit-build tells the builder to leave out.
+    const noScaffold = `[...document.querySelectorAll('nav[aria-label="Reference pages"]'), ...[...document.querySelectorAll('p')].filter((p) => /^(Reference form:|No Overlay is switched on\\.$)/.test((p.textContent || '').trim()))].forEach((el) => el.style.setProperty('display', 'none', 'important')); void document.body.offsetHeight; true`;
     await inPage(build, noScaffold);
     await inPage(reference, noScaffold);
     findings.push(...referenceFit(await outline(build), await outline(reference), width));

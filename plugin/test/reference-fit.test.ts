@@ -15,6 +15,14 @@ describe('the comparison with the reference page', () => {
     expect(fails(page.slice(0, 2))).toEqual(['the reference has 1 of this part and the build has 0']);
     expect(fails([...page, part('button Subscribe', 0, 400)])).toEqual(['the build has 1 of this part and the reference has 0']);
   });
+  it('reports a wrong title and, in the same check, a wrong color of another part', () => {
+    const titled = [part('title Fees', 0, 0, 0), ...page];
+    const build = [part('title Untitled', 0, 0, 0), page[0]!, { ...page[1]!, paint: 'text rgb(255, 0, 0)' }, page[2]!];
+    const lines = referenceFit(build, titled, 1280).filter((f) => f.status === 'fails').map((f) => f.measured ?? '');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain('title Untitled');
+    expect(lines[1]).toContain('text rgb(255, 0, 0)');
+  });
   it('reports parts in another order', () => {
     expect(fails([page[0]!, page[2]!, page[1]!])[0]).toContain('comes where the reference has');
   });
