@@ -190,34 +190,44 @@ it('Prescription on a 360 by 740 screen: the download result shows beside its bu
   } finally { await context.close(); }
 });
 
-it('Prescription: with a header that stays in view, a menu link brings its section below the header, not under it (Review 5)', async () => {
-  const folder = join(process.env.HOME!, 'e2e-runs', 'm6-export-sticky');
-  mkdirSync(folder, { recursive: true });
-  const offline = await browser.newContext({ offline: true });
-  try {
-    const rendered = await offline.newPage();
-    for (const nav of STEPS.find((step) => step.id === 'nav')!.options.map((option) => option.id)) {
-      const result = exportPrescription(pick(exportFixtures().dark!, 'nav', nav, '2026-12-01T00:00:00.000Z'), contextWithNotices);
+// One short test for each menu and spacing, so that no single test nears its time limit on a slow machine.
+const optionIds = (id: string): string[] => STEPS.find((step) => step.id === id)!.options.map((option) => option.id);
+for (const [nav, density] of optionIds('nav').flatMap((one) => optionIds('density').map((two) => [one, two] as const))) {
+  it(`Prescription: with a header that stays in view, a menu link brings its section below the header and onto the screen (menu ${nav}, spacing ${density}; Review 5, Review 6)`, async () => {
+    const folder = join(process.env.HOME!, 'e2e-runs', `m6-export-sticky-${nav}-${density}`);
+    mkdirSync(folder, { recursive: true });
+    const offline = await browser.newContext({ offline: true });
+    try {
+      const rendered = await offline.newPage();
+      const stamp = '2026-12-01T00:00:00.000Z';
+      {
+      const result = exportPrescription(pick(pick(exportFixtures().dark!, 'nav', nav, stamp), 'density', density, stamp), contextWithNotices);
       if (!result.ok) throw new Error(JSON.stringify(result.errors));
       for (const file of result.value.files) writeFileSync(join(folder, file.path), file.text);
-      for (const [width, height] of [[320, 568], [360, 740], [719, 900], [720, 900], [768, 1024], [1099, 800], [1100, 800], [1280, 800]] as const) {
+      for (const [width, height] of [[320, 568], [360, 740], [719, 900], [720, 900], [768, 1024], [1099, 800], [1100, 800], [1280, 800], [740, 320], [740, 479], [740, 480], [1280, 480]] as const) {
         await rendered.setViewportSize({ width, height });
         for (const [name, id] of [['Services', 'services'], ['Fees', 'fees'], ['About', 'about']] as const) {
           await rendered.goto(pathToFileURL(join(folder, 'mockup.html')).href);
           // The Direction's header stays in view on a wide screen; on a narrow one it scrolls away with the page.
           const position = await rendered.locator('.site-header').evaluate((el) => getComputedStyle(el).position);
-          if (nav !== 'side-rail' || width < 960) expect(position, `${nav} at ${width}`).toBe(width < 720 ? 'static' : 'sticky');
+          if (nav !== 'side-rail' || width < 960) expect(position, `${nav} at ${width} by ${height}`).toBe(width < 720 || height < 480 ? 'static' : 'sticky');
           await rendered.locator('header nav').getByRole('link', { name, exact: true }).click();
-          const hidden = await rendered.evaluate((target) => {
+          const { hidden, top } = await rendered.evaluate((target) => {
             const heading = document.querySelector(`#${target} h2, #${target} h3`)!.getBoundingClientRect();
             const header = document.querySelector('.site-header')!.getBoundingClientRect();
             // Hidden when the header lies over the heading: they share a column and the heading starts above the header's lower edge.
             const overlapsAcross = heading.left < header.right && heading.right > header.left;
-            return overlapsAcross && heading.top < header.bottom && heading.bottom > header.top;
+            return { hidden: overlapsAcross && heading.top < header.bottom && heading.bottom > header.top, top: heading.top };
           }, id);
-          expect(hidden, `${name} with ${nav} at ${width} by ${height}`).toBe(false);
+          const where = `${name} with ${nav} and ${density} at ${width} by ${height}`;
+          expect(hidden, where).toBe(false);
+          // The heading is on the screen: an offset that pushes it past the lower edge is as bad as a header over it.
+          // Scrolling lands on a whole device pixel, so the top edge may sit a fraction of a pixel above 0.
+          expect(top, where).toBeGreaterThan(-1);
+          expect(top, where).toBeLessThan(height);
         }
       }
-    }
-  } finally { await offline.close(); }
-});
+      }
+    } finally { await offline.close(); }
+  });
+}
