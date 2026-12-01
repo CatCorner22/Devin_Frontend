@@ -192,11 +192,11 @@ it('Prescription on a 360 by 740 screen: the download result shows beside its bu
 
 // One short test for each menu and spacing, so that no single test nears its time limit on a slow machine.
 const optionIds = (id: string): string[] => STEPS.find((step) => step.id === id)!.options.map((option) => option.id);
-const EVERY_SIZE = [[320, 568], [360, 740], [719, 900], [720, 900], [768, 1024], [1099, 800], [1100, 800], [1280, 800], [740, 320], [740, 479], [740, 480], [1280, 480]] as const;
+const EVERY_SIZE = [[900, 700], [320, 568], [360, 740], [719, 900], [720, 900], [768, 1024], [1099, 800], [1100, 800], [1280, 800], [740, 320], [740, 479], [740, 480], [1280, 480]] as const;
 // With larger default text the same header is taller, so the widths and heights at which it stays in view are counted in
-// text sizes (em), not pixels. These windows sit on each side of those limits at 20 and 24 pixels (second M6 re-check, F-1).
+// text sizes (em) as well as pixels, and the larger of the two governs (smaller text does not shrink the header in proportion). These windows sit on each side of those limits at 20 and 24 pixels (second M6 re-check, F-1).
 const LARGER_TEXT_SIZES = [[720, 480], [899, 700], [900, 599], [900, 600], [1079, 800], [1080, 719], [1080, 720], [1374, 800], [1375, 800], [1649, 900], [1650, 900]] as const;
-const stickyCases = optionIds('nav').flatMap((one) => optionIds('density').flatMap((two) => [16, 20, 24].map((text) => [one, two, text] as const)));
+const stickyCases = optionIds('nav').flatMap((one) => optionIds('density').flatMap((two) => [12, 16, 20, 24].map((text) => [one, two, text] as const)));
 for (const [nav, density, textPx] of stickyCases) {
   it(`Prescription: with a header that stays in view, a menu link brings its section below the header and onto the screen (menu ${nav}, spacing ${density}, default text ${textPx} px; Review 5, Review 6, F-1)`, async () => {
     const folder = join(process.env.HOME!, 'e2e-runs', `m6-export-sticky-${nav}-${density}-${textPx}`);
@@ -211,14 +211,14 @@ for (const [nav, density, textPx] of stickyCases) {
       const result = exportPrescription(pick(pick(exportFixtures().dark!, 'nav', nav, stamp), 'density', density, stamp), contextWithNotices);
       if (!result.ok) throw new Error(JSON.stringify(result.errors));
       for (const file of result.value.files) writeFileSync(join(folder, file.path), file.text);
-      for (const [width, height] of textPx === 16 ? EVERY_SIZE : LARGER_TEXT_SIZES) {
+      for (const [width, height] of textPx <= 16 ? EVERY_SIZE : LARGER_TEXT_SIZES) {
         await rendered.setViewportSize({ width, height });
         for (const [name, id] of [['Services', 'services'], ['Fees', 'fees'], ['About', 'about']] as const) {
           await rendered.goto(pathToFileURL(join(folder, 'mockup.html')).href);
           // The Direction's header stays in view on a wide screen; on a narrow one it scrolls away with the page.
           const position = await rendered.locator('.site-header').evaluate((el) => getComputedStyle(el).position);
           expect(await rendered.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(textPx);
-          if (nav !== 'side-rail' || width < 960) expect(position, `${nav} at ${width} by ${height}`).toBe(width < 45 * textPx || height < 30 * textPx ? 'static' : 'sticky');
+          if (nav !== 'side-rail' || width < 960) expect(position, `${nav} at ${width} by ${height}`).toBe(width < Math.max(720, 45 * textPx) || height < Math.max(480, 30 * textPx) ? 'static' : 'sticky');
           await rendered.locator('header nav').getByRole('link', { name, exact: true }).click();
           const { hidden, top } = await rendered.evaluate((target) => {
             const heading = document.querySelector(`#${target} h2, #${target} h3`)!.getBoundingClientRect();

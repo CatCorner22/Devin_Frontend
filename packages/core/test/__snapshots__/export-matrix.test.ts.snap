@@ -3397,16 +3397,17 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
-   unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
+   unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
-@media (min-width: 45em) and (min-height: 30em) {
-  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
-  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
+@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
+  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
-@media (min-width: 68.75em) and (min-height: 30em) {
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
+@media (min-width: 1100px) and (min-width: 68.75em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: max(96px, 6rem); }
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, max(96px, 6rem) - var(--section-gap)); }
 }
 .nav { display: flex; align-items: center; gap: var(--space-3) var(--space-6); min-height: calc(var(--target-min) + var(--space-6)); flex-wrap: wrap; padding-block: var(--space-2); }
 .brand { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--brand-size); color: var(--text); text-decoration: none; margin-right: auto; }
@@ -3996,16 +3997,17 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
-   unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
+   unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
-@media (min-width: 45em) and (min-height: 30em) {
-  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
-  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
+@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
+  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
-@media (min-width: 68.75em) and (min-height: 30em) {
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
+@media (min-width: 1100px) and (min-width: 68.75em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: max(96px, 6rem); }
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, max(96px, 6rem) - var(--section-gap)); }
 }
 .nav { display: flex; align-items: center; gap: var(--space-3) var(--space-6); min-height: calc(var(--target-min) + var(--space-6)); flex-wrap: wrap; padding-block: var(--space-2); }
 .brand { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--brand-size); color: var(--text); text-decoration: none; margin-right: auto; }
@@ -7753,16 +7755,17 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
-   unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
+   unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
-@media (min-width: 45em) and (min-height: 30em) {
-  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
-  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
+@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
+  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
-@media (min-width: 68.75em) and (min-height: 30em) {
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
+@media (min-width: 1100px) and (min-width: 68.75em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: max(96px, 6rem); }
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, max(96px, 6rem) - var(--section-gap)); }
 }
 .nav { display: flex; align-items: center; gap: var(--space-3) var(--space-6); min-height: calc(var(--target-min) + var(--space-6)); flex-wrap: wrap; padding-block: var(--space-2); }
 .brand { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--brand-size); color: var(--text); text-decoration: none; margin-right: auto; }
@@ -8352,16 +8355,17 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
-   unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
+   unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
-@media (min-width: 45em) and (min-height: 30em) {
-  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
-  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
+@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
+  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
-@media (min-width: 68.75em) and (min-height: 30em) {
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
+@media (min-width: 1100px) and (min-width: 68.75em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: max(96px, 6rem); }
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, max(96px, 6rem) - var(--section-gap)); }
 }
 .nav { display: flex; align-items: center; gap: var(--space-3) var(--space-6); min-height: calc(var(--target-min) + var(--space-6)); flex-wrap: wrap; padding-block: var(--space-2); }
 .brand { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--brand-size); color: var(--text); text-decoration: none; margin-right: auto; }
@@ -12083,16 +12087,17 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
-   unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
+   unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
-@media (min-width: 45em) and (min-height: 30em) {
-  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
-  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
+@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
+  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
-@media (min-width: 68.75em) and (min-height: 30em) {
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
+@media (min-width: 1100px) and (min-width: 68.75em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: max(96px, 6rem); }
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, max(96px, 6rem) - var(--section-gap)); }
 }
 .nav { display: flex; align-items: center; gap: var(--space-3) var(--space-6); min-height: calc(var(--target-min) + var(--space-6)); flex-wrap: wrap; padding-block: var(--space-2); }
 .brand { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--brand-size); color: var(--text); text-decoration: none; margin-right: auto; }
@@ -12682,16 +12687,17 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
-   unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
+   unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
-@media (min-width: 45em) and (min-height: 30em) {
-  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
-  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
+@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
+  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
-@media (min-width: 68.75em) and (min-height: 30em) {
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
+@media (min-width: 1100px) and (min-width: 68.75em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: max(96px, 6rem); }
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, max(96px, 6rem) - var(--section-gap)); }
 }
 .nav { display: flex; align-items: center; gap: var(--space-3) var(--space-6); min-height: calc(var(--target-min) + var(--space-6)); flex-wrap: wrap; padding-block: var(--space-2); }
 .brand { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--brand-size); color: var(--text); text-decoration: none; margin-right: auto; }
@@ -16460,16 +16466,17 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
-   unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
+   unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
-@media (min-width: 45em) and (min-height: 30em) {
-  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
-  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
+@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
+  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
-@media (min-width: 68.75em) and (min-height: 30em) {
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
+@media (min-width: 1100px) and (min-width: 68.75em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: max(96px, 6rem); }
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, max(96px, 6rem) - var(--section-gap)); }
 }
 .nav { display: flex; align-items: center; gap: var(--space-3) var(--space-6); min-height: calc(var(--target-min) + var(--space-6)); flex-wrap: wrap; padding-block: var(--space-2); }
 .brand { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--brand-size); color: var(--text); text-decoration: none; margin-right: auto; }
@@ -17059,16 +17066,17 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
-   unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
+   unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
-@media (min-width: 45em) and (min-height: 30em) {
-  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
-  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
+@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
+  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
-@media (min-width: 68.75em) and (min-height: 30em) {
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
+@media (min-width: 1100px) and (min-width: 68.75em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: max(96px, 6rem); }
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, max(96px, 6rem) - var(--section-gap)); }
 }
 .nav { display: flex; align-items: center; gap: var(--space-3) var(--space-6); min-height: calc(var(--target-min) + var(--space-6)); flex-wrap: wrap; padding-block: var(--space-2); }
 .brand { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--brand-size); color: var(--text); text-decoration: none; margin-right: auto; }
@@ -20875,16 +20883,17 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
-   unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
+   unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
-@media (min-width: 45em) and (min-height: 30em) {
-  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
-  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
+@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
+  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
-@media (min-width: 68.75em) and (min-height: 30em) {
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
+@media (min-width: 1100px) and (min-width: 68.75em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: max(96px, 6rem); }
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, max(96px, 6rem) - var(--section-gap)); }
 }
 .nav { display: flex; align-items: center; gap: var(--space-3) var(--space-6); min-height: calc(var(--target-min) + var(--space-6)); flex-wrap: wrap; padding-block: var(--space-2); }
 .brand { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--brand-size); color: var(--text); text-decoration: none; margin-right: auto; }
@@ -21474,16 +21483,17 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
-   unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
+   unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
-@media (min-width: 45em) and (min-height: 30em) {
-  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
-  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
+@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
+  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
-@media (min-width: 68.75em) and (min-height: 30em) {
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
+@media (min-width: 1100px) and (min-width: 68.75em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: max(96px, 6rem); }
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, max(96px, 6rem) - var(--section-gap)); }
 }
 .nav { display: flex; align-items: center; gap: var(--space-3) var(--space-6); min-height: calc(var(--target-min) + var(--space-6)); flex-wrap: wrap; padding-block: var(--space-2); }
 .brand { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--brand-size); color: var(--text); text-decoration: none; margin-right: auto; }
@@ -25233,16 +25243,17 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
-   unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
+   unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
-@media (min-width: 45em) and (min-height: 30em) {
-  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
-  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
+@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
+  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
-@media (min-width: 68.75em) and (min-height: 30em) {
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
+@media (min-width: 1100px) and (min-width: 68.75em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: max(96px, 6rem); }
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, max(96px, 6rem) - var(--section-gap)); }
 }
 .nav { display: flex; align-items: center; gap: var(--space-3) var(--space-6); min-height: calc(var(--target-min) + var(--space-6)); flex-wrap: wrap; padding-block: var(--space-2); }
 .brand { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--brand-size); color: var(--text); text-decoration: none; margin-right: auto; }
@@ -25832,16 +25843,17 @@ body[data-elevation="hard-shadow"] .btn:active { transform: translate(2px, 2px);
 /* A header that stays in view covers whatever scrolls to the top edge, and CSS cannot read its height. On a narrow screen it
    wraps to three or four rows, and on a short one it takes a third of the height, so there it scrolls away with the page.
    Elsewhere each link target stops below it: 9rem and 6rem are upper bounds of the header's height (two rows, then one
-   unless the menu sits under the name), in rem so they grow with the text. A section already holds its content --section-gap
+   unless the menu sits under the name), in rem so they grow with the text. Parts of the header are sized in pixels, so with
+   smaller text it does not shrink in proportion: every limit and bound is the larger of its pixel and its text-size value. A section already holds its content --section-gap
    below its own top edge, so it gets only what that gap leaves uncovered (Review 5 and 6, D88). */
-@media (max-width: 44.99em), (max-height: 29.99em) { .site-header { position: static; } }
-@media (min-width: 45em) and (min-height: 30em) {
-  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: 9rem; }
-  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, 9rem - var(--section-gap)); }
+@media (max-width: 719px), (max-width: 44.99em), (max-height: 479px), (max-height: 29.99em) { .site-header { position: static; } }
+@media (min-width: 720px) and (min-width: 45em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"] :is(main, .fees) { scroll-margin-top: max(144px, 9rem); }
+  body[data-elevation="glass"] section.block[id] { scroll-margin-top: max(0px, max(144px, 9rem) - var(--section-gap)); }
 }
-@media (min-width: 68.75em) and (min-height: 30em) {
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: 6rem; }
-  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, 6rem - var(--section-gap)); }
+@media (min-width: 1100px) and (min-width: 68.75em) and (min-height: 480px) and (min-height: 30em) {
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) :is(main, .fees) { scroll-margin-top: max(96px, 6rem); }
+  body[data-elevation="glass"]:not([data-nav="top-centered"]) section.block[id] { scroll-margin-top: max(0px, max(96px, 6rem) - var(--section-gap)); }
 }
 .nav { display: flex; align-items: center; gap: var(--space-3) var(--space-6); min-height: calc(var(--target-min) + var(--space-6)); flex-wrap: wrap; padding-block: var(--space-2); }
 .brand { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--brand-size); color: var(--text); text-decoration: none; margin-right: auto; }
