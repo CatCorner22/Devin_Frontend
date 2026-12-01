@@ -10,6 +10,8 @@
 
 **Automated review of `ab76f68`: 6 more findings (M7-AR-7 to M7-AR-12), all confirmed and repaired.** Four have a new browser test that failed before the repair and passes after it; the `.htm` case is tested inside the command test; the local server's chance-drawn address is not tested from outside. After these repairs `npm run check` passes 2,591 unit tests and the Fitter's browser files pass 50 tests; the full `npm run e2e` was not run again on this commit, because only `plugin/` and the Fitter's test file changed. CI runs every browser file.
 
+**Automated review of `239ad71`: 2 more findings (M7-AR-13, M7-AR-14), both faults in the repairs just above, both confirmed and repaired, each with a browser test that failed before the repair.** The Fitter's browser files now hold 52 tests.
+
 **CI on `ab76f68` did not finish.** The Fitter's browser file had grown to about 30 minutes, so CI cut it off at its 25-minute limit and the run counted as failed. The limit stays. The file is now five files (`fitter.e2e.ts`, `fitter-user.e2e.ts`, `fitter-widths.e2e.ts`, `fitter-hostile.e2e.ts`, `fitter-command.e2e.ts`) with the same tests, and CI runs each as its own job; what they share is in `fitter-support.ts`.
 
 **Still open, so M7 is not complete.** (1) No independent re-check of the repairs. (2) Two findings are recorded and not repaired: M7-D-F7 (a planted defect raises a second blocker of the kit) and M7-D-F10 (the kit's grade name "Meets floor" beside open person-only floors; changing it needs the owner). (3) The check does not compare body words. (4) Wording in a page that sounds like an instruction, in plain words, still reaches the receipt as page text. (5) Everything under "What this does not show" below, except item 6.

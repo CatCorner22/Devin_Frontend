@@ -78,6 +78,11 @@ describe('the Fitter on defects that the first-time user planted', () => {
     expect(found(result, 'fit-focus-on-screen')).toContain('a Fixed below fixed at');
   }, 240_000);
 
+  it('the same link inside a transformed part, which carries it along as the page scrolls, is no blocker', async () => {
+    const result = await check(b, 'mockup.html', page().replace('</main>', '<div style="transform:translateX(0)"><a href="#fees" style="position:fixed;left:20px;top:900px">Held below</a></div></main>'));
+    expect(found(result, 'fit-focus-on-screen')).toBe('');
+  }, 240_000);
+
   it('a wrong title and a wrong background are reported in the same check', async () => {
     const result = await check(b, 'mockup.html', page().replace(/<title>[^<]*<\/title>/, '<title>Untitled</title>').replace('</head>', '<style>body{background:var(--accent-soft) !important}</style></head>'));
     expect(found(result, 'fit-reference')).toContain('title Untitled');
