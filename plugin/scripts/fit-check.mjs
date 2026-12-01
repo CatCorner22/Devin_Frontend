@@ -2,6 +2,7 @@
 // It first proves the Prescription is exactly what the Studio wrote, then measures the build. It runs from this repository,
 // because it loads the Studio's own code and font files to prove that.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
@@ -17,7 +18,7 @@ const out = resolve(args.out ?? join(folder, '.fit'));
 const buildUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(args.build) ? args.build : existsSync(resolve(args.build)) ? pathToFileURL(resolve(args.build)).href : stop('The build must be a file on this computer or an address on localhost.');
 
 const studio = await loadStudio();
-const { core, context: exportContext, fitCheck } = studio;
+const { core, context: exportContext, fitCheck, replan } = studio;
 let code = 0;
 try {
   const files = core.EXPORT_PATHS.map((path) => {
@@ -35,11 +36,19 @@ try {
   const tokens = JSON.parse(files.find((file) => file.path === 'tokens.json').text).$extensions['com.refraction'].css;
   mkdirSync(out, { recursive: true });
   const roundsPath = join(out, `rounds-${page}.json`);
-  const earlier = existsSync(roundsPath) ? JSON.parse(readFileSync(roundsPath, 'utf8')) : [];
+  // A repair round is a check of the same build after it changed. A check of another build starts again; a check that sees
+  // the same page, the same pictures and the same findings as the one before is the same round, because nothing was repaired between them.
+  const saved = existsSync(roundsPath) ? JSON.parse(readFileSync(roundsPath, 'utf8')) : {};
+  const kept = saved.build === buildUrl && Array.isArray(saved.rounds) ? saved.rounds : [];
   const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
   try {
-    const result = await fitCheck(browser, { buildUrl, referenceUrl: pathToFileURL(join(folder, page)).href, tokens, leftOut: core.craftLeftOut(parsed.project), earlier });
-    writeFileSync(roundsPath, JSON.stringify([...earlier, result.findings]));
+    const input = { buildUrl, referenceUrl: pathToFileURL(join(folder, page)).href, tokens, leftOut: core.craftLeftOut(parsed.project) };
+    let result = await fitCheck(browser, { ...input, earlier: kept.map((round) => round.findings) });
+    const seen = createHash('sha256').update(JSON.stringify(result.findings)).update(Buffer.concat(result.widths.map((width) => Buffer.from(width.build)))).update(result.widths.map((width) => width.source).join('\n')).digest('hex');
+    const earlier = kept.length > 0 && kept[kept.length - 1].seen === seen ? kept.slice(0, -1) : kept;
+    if (earlier !== kept) result = { ...result, ...replan(result, earlier.map((round) => round.findings)) };
+    // A check with no failure ends the repair: the next failure, if one comes, starts a new count.
+    writeFileSync(roundsPath, JSON.stringify({ build: buildUrl, rounds: result.plan.stillOpen.length > 0 ? [...earlier, { seen, findings: result.findings }] : [] }));
     for (const width of result.widths) { writeFileSync(join(out, `build-${page}-${width.width}.png`), width.build); writeFileSync(join(out, `reference-${page}-${width.width}.png`), width.reference); }
     writeFileSync(join(out, `receipt-${page}.txt`), result.text + '\n');
     writeFileSync(join(out, `plan-${page}.json`), JSON.stringify(result.plan, null, 2) + '\n');

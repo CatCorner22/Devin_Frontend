@@ -30,7 +30,7 @@ export interface FitInput {
   /** Earlier rounds of findings, oldest first, for the repair plan. */
   earlier?: readonly (readonly Finding[])[];
 }
-export interface WidthResult { width: number; findings: Finding[]; changedShare: number; build: Uint8Array; reference: Uint8Array }
+export interface WidthResult { width: number; findings: Finding[]; changedShare: number; build: Uint8Array; reference: Uint8Array; /** The build's whole page as the browser holds it, so a change below the first screen is seen. */ source: string }
 export interface FitResult {
   findings: Finding[];
   rules: RuleRecord[];
@@ -41,6 +41,8 @@ export interface FitResult {
   plan: RepairPlan;
   widths: WidthResult[];
   text: string;
+  /** The receipt without its last line, which names the repair round. */
+  body: string;
 }
 
 const at = (width: number, finding: Finding): Finding => ({ ...finding, where: `${width} px: ${finding.where ?? 'the page'}` });
@@ -160,6 +162,8 @@ async function open(browser: Browser, url: string, width: number): Promise<Page>
   const page = await context.newPage();
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForTimeout(400); // a page may move its content just after it loads; the layout-shift check needs that to have happened
+  // A typeface that is still loading would be measured, and drawn, as its fallback.
+  await page.evaluate(() => document.fonts.ready.then(() => undefined)).catch(() => undefined);
   return page;
 }
 
@@ -171,6 +175,7 @@ async function measureWidth(browser: Browser, input: FitInput, width: number): P
     // Both pictures show the page at rest: a movement caught halfway would differ between two drawings of the same page.
     const referenceShot = await reference.screenshot({ fullPage: false, animations: 'disabled', caret: 'hide' });
     const buildShot = await build.screenshot({ fullPage: false, animations: 'disabled', caret: 'hide' });
+    const source = await build.content().catch(() => '');
     const { all, unused, notDrawn } = await referenceTokens(reference, input.tokens);
     for (const finding of await run(build, 'tokenFit', all)) {
       // A color the reference itself never uses is no fault of the build.
@@ -197,7 +202,7 @@ async function measureWidth(browser: Browser, input: FitInput, width: number): P
     // The pictures are read on an empty page of their own: the page under test may forbid reading data (its content policy), and it is not trusted with the pictures.
     const blank = await build.context().browser()!.newPage();
     const changedShare = await likeness(blank, buildShot, referenceShot).finally(() => blank.close());
-    return { width, findings: findings.map((finding) => at(width, finding)), changedShare, build: buildShot, reference: referenceShot };
+    return { width, findings: findings.map((finding) => at(width, finding)), changedShare, build: buildShot, reference: referenceShot, source };
   } finally {
     await reference.context().close();
     await build.context().close();
@@ -221,21 +226,21 @@ async function likeness(page: Page, a: Uint8Array, b: Uint8Array): Promise<numbe
 }
 
 /** Measures one built page against its reference at the three widths. */
+/** The repair plan and the receipt's last line for a check, given the rounds that came before it. */
+export function replan(result: Pick<FitResult, 'findings' | 'rules' | 'body'>, earlier: readonly (readonly Finding[])[]): Pick<FitResult, 'plan' | 'text'> {
+  const plan = repairPlan([...earlier, result.findings], result.rules);
+  return { plan, text: `${result.body}\nRepair round ${plan.round} of ${REPAIR_ROUNDS}. ${plan.reason}` };
+}
+
 export async function fitCheck(browser: Browser, input: FitInput): Promise<FitResult> {
   const widths: WidthResult[] = [];
   for (const width of FIT_WIDTHS) widths.push(await measureWidth(browser, input, width));
   const measured = widths.flatMap((result) => result.findings);
   const { findings, rules } = withoutUnsetRules(measured, [...KIT_RULES, ...FITTER_RULES], input.leftOut);
   const result = grade(findings, rules);
-  const plan = repairPlan([...(input.earlier ?? []), findings], rules);
   const paper = receipt(findings, rules);
-  const text = [
-    receiptText(paper),
-    '',
-    'Judged by the model: nothing. This receipt is written by a program, which measures and does not judge.',
-    '',
-    `Likeness to the reference picture (share of the first screen whose pixels differ; a measurement, not a verdict): ${widths.map((w) => `${w.width} px: ${Number.isNaN(w.changedShare) ? 'not measured' : `${Math.round(w.changedShare * 100)}%`}`).join(', ')}.`,
-    `Repair round ${plan.round} of ${REPAIR_ROUNDS}. ${plan.reason}`,
-  ].join('\n');
-  return { findings, rules, grade: result, blockers: result.failedFloors, receipt: paper, plan, widths, text };
+  const likeness = `Likeness to the reference picture (share of the first screen whose pixels differ; a measurement, not a verdict): ${widths.map((w) => `${w.width} px: ${Number.isNaN(w.changedShare) ? 'not measured' : `${Math.round(w.changedShare * 100)}%`}`).join(', ')}.`;
+  const body = [receiptText(paper), '', 'Judged by the model: nothing. This receipt is written by a program, which measures and does not judge.', '', likeness].join('\n');
+  const { plan, text } = replan({ findings, rules, body }, input.earlier ?? []);
+  return { findings, rules, grade: result, blockers: result.failedFloors, receipt: paper, plan, widths, text, body };
 }

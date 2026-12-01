@@ -165,13 +165,27 @@ describe('the fit-check command', () => {
     writeFileSync(flawed, PLANTED.find((defect) => defect.ruleId === 'craft-picture-alt')!.plant(b.files['mockup.html']!));
     const out = join(b.dir, 'rounds');
     const plans: { round: number; stop: boolean; stillOpen: string[] }[] = [];
-    for (let run = 0; run < 4; run += 1) {
-      const result = await command(['--prescription', b.dir, '--build', flawed, '--out', out]);
-      expect(result.code).toBe(1);
+    const run = async (build: string): Promise<number | null> => {
+      const result = await command(['--prescription', b.dir, '--build', build, '--out', out]);
       plans.push(JSON.parse(readFileSync(join(out, 'plan-mockup.html.json'), 'utf8')) as typeof plans[number]);
+      return result.code;
+    };
+    // A check repeated on an unchanged build is no repair, so it uses up no round.
+    expect(await run(flawed)).toBe(1);
+    expect(await run(flawed)).toBe(1);
+    expect(plans.map((plan) => plan.round)).toEqual([1, 1]);
+    // Three repairs that change the page and leave the fault in place use up the three rounds.
+    const source = readFileSync(flawed, 'utf8');
+    for (let repair = 1; repair <= 3; repair += 1) {
+      writeFileSync(flawed, source.replace('</main>', `<p>Repair ${repair}</p></main>`));
+      expect(await run(flawed)).toBe(1);
     }
-    expect(plans.slice(0, 3).map((plan) => plan.stop)).toEqual([false, false, false]);
-    expect(plans[3]!.stop).toBe(true);
-    expect(plans[3]!.stillOpen.some((item) => item.startsWith('craft-picture-alt'))).toBe(true);
+    expect(plans.map((plan) => plan.stop)).toEqual([false, false, false, false, true]);
+    expect(plans[4]!.stillOpen.some((item) => item.startsWith('craft-picture-alt'))).toBe(true);
+    // A check of another build starts its own count, and a clean check ends the count.
+    expect(await run(join(b.dir, 'mockup.html'))).toBe(0);
+    writeFileSync(flawed, source);
+    expect(await run(flawed)).toBe(1);
+    expect(plans[6]).toMatchObject({ round: 1, stop: false });
   }, 400_000);
 });
