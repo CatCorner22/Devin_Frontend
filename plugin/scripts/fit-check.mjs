@@ -58,26 +58,23 @@ const put = (name, data) => {
 const TYPES = { '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8' };
 async function serve(file) {
   const root = dirname(file);
-  // The address begins with a name drawn by chance for this one check, so another program on this computer cannot ask for these files.
-  const door = `/${randomBytes(24).toString('hex')}`;
-  // A page that entered by that address carries a pass, so that its own addresses that begin with '/' are answered too.
-  const pass = `fit=${randomBytes(24).toString('hex')}`;
+  // The address has a host name drawn by chance for this one check, and the server answers no other name, so another program on
+  // this computer cannot ask for these files. The page's own addresses, also those that begin with '/', carry the name by themselves.
+  const name = `${randomBytes(24).toString('hex')}.localhost`;
   const server = createServer((request, response) => {
     let path;
     try { path = decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname); } catch { path = '\0'; }
+    const named = (request.headers.host ?? '').split(':')[0] === name;
     let target;
     // The real place of the file must lie inside the build's folder: no '..' and no link leads out of it.
-    const entered = path.startsWith(door + '/');
-    const carries = (request.headers.cookie ?? '').split(/;\s*/).includes(pass);
-    try { target = entered ? realpathSync(join(root, path.slice(door.length))) : carries ? realpathSync(join(root, path)) : ''; } catch { target = ''; }
+    try { target = named ? realpathSync(join(root, path)) : ''; } catch { target = ''; }
     if (request.method !== 'GET' || path.includes('\0') || !target.startsWith(root + sep) || !statSync(target).isFile()) { response.statusCode = 404; response.end('Not found'); return; }
     response.setHeader('Content-Type', TYPES[extname(target).toLowerCase()] ?? 'application/octet-stream');
     response.setHeader('Cache-Control', 'no-store');
-    if (entered) response.setHeader('Set-Cookie', `${pass}; Path=/; HttpOnly; SameSite=Strict`);
     response.end(readFileSync(target));
   });
   await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
-  return { server, url: `http://127.0.0.1:${server.address().port}${door}/${encodeURIComponent(file.slice(root.length + 1))}` };
+  return { server, url: `http://${name}:${server.address().port}/${encodeURIComponent(file.slice(root.length + 1))}` };
 }
 
 const studio = await loadStudio();
