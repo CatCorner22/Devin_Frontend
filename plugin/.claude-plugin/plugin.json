@@ -1,0 +1,6 @@
+{
+  "name": "refraction-fitter",
+  "version": "0.1.0",
+  "description": "The Fitter: build one screen from a Refraction Prescription, measure it against the reference, and repair it.",
+  "license": "UNLICENSED"
+}

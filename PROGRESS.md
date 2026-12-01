@@ -1,6 +1,14 @@
 # Progress
 
-## Current milestone: M7 — the Fitter (not started)
+## Current milestone: M7 — the Fitter (built; the gate review has not run)
+
+**What exists (2026-12-01).** The Fitter is in `plugin/`: three commands for Claude Code (`/fit-build`, `/fit-check`, `/fit-repair`), the measuring code (`plugin/src/check.ts`), the command an owner or Claude runs (`plugin/scripts/fit-check.mjs`), and the Fitter's two own rules (`plugin/src/rules.ts`, D92). The check first proves the Prescription is the one the Studio wrote, then draws the build and the reference page at 375, 768 and 1280 px and measures: token fit, fit with the reference (the same parts, order and places), every page check of the kit, the reflow floor at 320 px, and the axe scanner. It writes the Honest receipt, pictures of the build and the reference, and a repair plan that stops after three rounds. The kit is now connected: the grade leaves out the craft rules a project does not set (`craftLeftOut`, `withoutUnsetRules`) and never a floor.
+
+**Exit test (`apps/studio/e2e/fitter.e2e.ts`).** On four faithful builds (two projects, Home and Contact) the check reports no blocker, no failed rule and no unmeasured floor, and the pictures match the reference exactly. On 24 deliberately flawed builds, one planted defect each (`plugin/fixtures/planted.ts`: 3 against the design, 3 against the reference, 12 against floors, 4 against rules, 2 warnings), the check finds every one, and every floor defect is reported as a blocker. Three more tests run the command itself: it refuses an edited Prescription and a build that is not on this computer, exits 1 on a blocker, and stops the repair after three rounds.
+
+**Checks (2026-12-01, on the code of the commit that adds this section).** `npm run check` passes 2,588 unit tests; `npm run e2e` passes 829 browser tests in 29 files; the export validators pass.
+
+**What this does not show.** (1) No model has built a screen with `/fit-build` or repaired one with `/fit-repair`: those two commands are instructions, and only `/fit-check` is tested. (2) The faithful builds are copies of the reference page; a build made another way (React, a different stylesheet) may meet warnings these tests never saw. (3) The three scripted walks with the keyboard are not run: a page with a window over the page or a row of tabs gets "not measured" for them, and the Tab-order rule is listed as not measured on every page. (4) A typeface the computer lacks (Georgia on the test computer) is listed as not measured. (5) One browser, the pinned Chromium. (6) The planted defects are the lead's own; an independent reviewer has not planted others. (7) `/fit-suggest` belongs to M12.
 
 **M6 is complete (2026-12-01), closed by the lead under D83 on commit `1d4e6ec`.** The exit test passes: snapshot tests, and the token and design files pass their validators. On that commit CI passed all 31 checks, the automated review reported no finding, `npm run check` passed 2,582 unit tests, `npm run e2e` passed 798 browser tests and `npm run audit:deps` was clean. The second independent re-check (on `a15eaf8`) found no blocker.
 

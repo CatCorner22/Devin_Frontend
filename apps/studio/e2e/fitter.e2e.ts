@@ -1,0 +1,115 @@
+// The M7 exit test: on a deliberately flawed build, the Fitter's check finds every planted defect, and on a faithful build
+// it reports no blocker. A blocker is a floor that fails (D92).
+import { execFile } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { chromium, type Browser } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { craftLeftOut, exportPrescription, type Project } from '../../../packages/core/src/index.js';
+import { exportContext, exportFixtures } from '../../../packages/core/test/export-fixtures.js';
+import { fitCheck, type FitResult } from '../../../plugin/src/check.js';
+import { PLANTED } from '../../../plugin/fixtures/planted.js';
+
+const LOCAL_BROWSER = process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {};
+let browser: Browser;
+beforeAll(async () => { browser = await chromium.launch(LOCAL_BROWSER); });
+afterAll(async () => { await browser?.close(); });
+
+/** A project whose words are the owner's own, so that the sample telephone number raises no warning of its own. */
+function project(name: 'plain' | 'dark'): Project {
+  const base = exportFixtures()[name]!;
+  return { ...base, content: { ...base.content, phone: '(212) 736-5000' } };
+}
+function bundle(name: 'plain' | 'dark'): { dir: string; files: Record<string, string>; tokens: Record<string, string>; leftOut: string[] } {
+  const result = exportPrescription(project(name), exportContext);
+  if (!result.ok) throw new Error(JSON.stringify(result.errors));
+  const dir = mkdtempSync(join(tmpdir(), 'fitter-'));
+  const files: Record<string, string> = {};
+  for (const file of result.value.files) { files[file.path] = file.text; writeFileSync(join(dir, file.path), file.text); }
+  const tokens = (JSON.parse(files['tokens.json']!) as { $extensions: { 'com.refraction': { css: Record<string, string> } } }).$extensions['com.refraction'].css;
+  return { dir, files, tokens, leftOut: craftLeftOut(project(name)) };
+}
+async function check(b: ReturnType<typeof bundle>, page: 'mockup.html' | 'contact.html', build: string): Promise<FitResult> {
+  const path = join(b.dir, `build-${Math.random().toString(36).slice(2)}.html`);
+  writeFileSync(path, build);
+  return fitCheck(browser, { buildUrl: pathToFileURL(path).href, referenceUrl: pathToFileURL(join(b.dir, page)).href, tokens: b.tokens, leftOut: b.leftOut });
+}
+const failing = (result: FitResult): string[] => [...new Set(result.findings.filter((f) => f.status === 'fails').map((f) => f.ruleId))].sort();
+
+describe('the Fitter on a faithful build', () => {
+  for (const name of ['plain', 'dark'] as const) for (const page of ['mockup.html', 'contact.html'] as const) {
+    it(`reports no blocker and no failed rule: ${name}, ${page}`, async () => {
+      const b = bundle(name);
+      const result = await check(b, page, b.files[page]!);
+      expect(result.blockers).toEqual([]);
+      expect(result.findings.filter((f) => f.status === 'fails')).toEqual([]);
+      // The dark fixture names Georgia, which the test computer does not have: the receipt must say so, not pass it.
+      expect(result.receipt.notMeasured.some((line) => line.ruleId === 'fit-fonts')).toBe(name === 'dark');
+      expect(result.grade.unmeasuredFloors).toEqual([]);
+      expect(result.grade.grade).toBe('Meets floor');
+      expect(result.text).toContain('A PERSON MUST STILL CHECK');
+      expect(result.text).toContain('Judged by the model: nothing.');
+      for (const width of result.widths) expect(width.changedShare).toBe(0);
+    }, 240_000);
+  }
+});
+
+describe('the Fitter on a deliberately flawed build', () => {
+  const b = bundle('plain');
+  for (const defect of PLANTED) {
+    it.concurrent(`finds the planted defect: ${defect.name}`, async () => {
+      const source = b.files[defect.page ?? 'mockup.html']!;
+      const flawed = defect.plant(source);
+      expect(flawed, 'the defect must change the page').not.toBe(source);
+      const result = await check(b, defect.page ?? 'mockup.html', flawed);
+      expect(failing(result)).toContain(defect.ruleId);
+      if (defect.blocker) expect(result.blockers).toContain(defect.ruleId);
+    }, 240_000);
+  }
+});
+
+/** Runs the command as an owner would, and returns its exit code and what it printed. */
+function command(args: string[]): Promise<{ code: number; out: string }> {
+  return new Promise((done) => execFile('node', ['plugin/scripts/fit-check.mjs', ...args], { maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => done({ code: error ? Number(error.code ?? 1) : 0, out: `${stdout}${stderr}` })));
+}
+
+describe('the fit-check command', () => {
+  it('refuses a Prescription that was edited after the Studio wrote it, and measures nothing', async () => {
+    const b = bundle('plain');
+    writeFileSync(join(b.dir, 'tokens.css'), b.files['tokens.css']!.replace(/#[0-9a-f]{6}/i, '#ff00aa'));
+    const result = await command(['--prescription', b.dir, '--build', join(b.dir, 'mockup.html')]);
+    expect(result.code).toBe(2);
+    expect(result.out).toContain('not the one the Studio wrote');
+    expect(existsSync(join(b.dir, '.fit'))).toBe(false);
+  }, 120_000);
+
+  it('refuses a build that is not on this computer', async () => {
+    const b = bundle('plain');
+    const result = await command(['--prescription', b.dir, '--build', 'https://example.com/']);
+    expect(result.code).toBe(2);
+    expect(result.out).toContain('on this computer');
+  }, 120_000);
+
+  it('exits 0 on a faithful build, 1 on a blocker, writes the receipt and pictures, and stops the repair after three rounds', async () => {
+    const b = bundle('plain');
+    const good = await command(['--prescription', b.dir, '--build', join(b.dir, 'mockup.html'), '--out', join(b.dir, 'good')]);
+    expect(good.code, good.out.slice(-600)).toBe(0);
+    expect(readFileSync(join(b.dir, 'good', 'receipt-mockup.html.txt'), 'utf8')).toContain('MEASURED BY A PROGRAM');
+    for (const width of [375, 768, 1280]) expect(existsSync(join(b.dir, 'good', `build-mockup.html-${width}.png`))).toBe(true);
+
+    const flawed = join(b.dir, 'flawed.html');
+    writeFileSync(flawed, PLANTED.find((defect) => defect.ruleId === 'craft-picture-alt')!.plant(b.files['mockup.html']!));
+    const out = join(b.dir, 'rounds');
+    const plans: { round: number; stop: boolean; stillOpen: string[] }[] = [];
+    for (let run = 0; run < 4; run += 1) {
+      const result = await command(['--prescription', b.dir, '--build', flawed, '--out', out]);
+      expect(result.code).toBe(1);
+      plans.push(JSON.parse(readFileSync(join(out, 'plan-mockup.html.json'), 'utf8')) as typeof plans[number]);
+    }
+    expect(plans.slice(0, 3).map((plan) => plan.stop)).toEqual([false, false, false]);
+    expect(plans[3]!.stop).toBe(true);
+    expect(plans[3]!.stillOpen.some((item) => item.startsWith('craft-picture-alt'))).toBe(true);
+  }, 400_000);
+});
