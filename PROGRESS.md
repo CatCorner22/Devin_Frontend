@@ -1,5 +1,68 @@
 # Progress
 
+## Owner continuation instruction (2026-11-30)
+
+D83 now records “Please build all milestones without stopping”: close M5, then M6, M7, M8 tooling and M9–M12. The M4 trial and M8 judgment remain owner-only, alongside the other explicitly open checks below. PR #9 was merged on 2026-11-30 (`4df6ebf`). This round finishes the PR #16 repair and CI, then reports the existing M6 proposal for lead review and the forthcoming build brief; no M6 implementation has started.
+
+## PR #16 name-edit review follow-up (2026-11-30)
+
+- Confirmed the starting head was `3da23a9`. Reproduced silent formatting loss in pinned Chromium: appending ` revised` to a name containing U+202E saved `Invoice fdp.exe revised`, deleting the original control. The failing-first browser regression also found no visible replacement in the field.
+- The editable name now shows each direction control as the visible, single-character replacement `�`. Import and reload still preserve the original saved text until an edit. The disclosure explains that editing saves exactly the visible text, including replacements; no invisible stripping or ambiguous reverse decoding occurs. Single-character replacements keep the existing 120-character limit intact. Browser regressions cover append, reload, ordinary text and clearing the field. This supersedes the earlier hidden-input presentation, not verbatim import or storage.
+- Correction to the historical review statement below: GitHub marked Devin Review on `97dfa5e` successful **but its description says “Skipped: resolve merge conflicts to get a review.”** It did not perform a clean-head review. The merge removes that impediment; the head's review and full CI results are reported separately.
+- Final name-edit verification: `npm run check` passes all 2,384 tests in 26 files (39.72s unit phase); full pinned-Chromium `npm run e2e` passes all 728 tests in 27 files (2,989.99s), both exit 0. Logs: `/home/ubuntu/m5-name-edit-check.log` and `/home/ubuntu/m5-name-edit-e2e.log`. The first check caught an unused import, then an existing disclosure assertion caught missing “project name” wording; both were corrected before the final full checks. No limits or coverage changed. This round has browser assertions but no new manual visual inspection.
+- Closure head `3da23a9` Actions run [46490283703](https://github.com/CatCorner22/Devin_Frontend/actions/runs/46490283703) completed successfully: quality, all 27 browser shards and aggregate passed, none skipped/cancelled. Its Devin Review raised the name-edit finding repaired in this follow-up.
+
+## Current milestone: M6 — proposal only; M5 complete (owner, 2026-11-26)
+
+The owner closed M5 after the independent gate re-check found no blocker and all three re-check findings were repaired. The complete Catalog exit walk covers 28 Steps, 132 Options, 528 Mockup audits and 28 Studio audits with no serious or critical axe violation. This closure supersedes the historical “M5 remains open” records below; those records are retained unchanged.
+
+- Verified M5 code: `97dfa5e`, [PR #16 CI run](https://github.com/CatCorner22/Devin_Frontend/actions/runs/45742069019): 30 passed, none failed, pending, skipped or cancelled. Raw Actions metadata confirms all 27 browser files and the dependency audit completed. Local checks on the same code: 2,384 unit tests and 727 browser tests passed.
+- **Still open for the owner's trial:** the person-only floors and manual visual inspection of the explanatory surfaces. Automation does not settle those checks. They remain explicit, like M3's unconfirmed private-page pictures and M4's owner trial; this closure does not close M3's open part or M4.
+- **Single-CPU starvation limit:** the deliberately constrained diagnostic timed out five other aggregate unit sweeps. The two reported slow tests were repaired and passed under the same contention; the full check passed with normal CPU scheduling while a complete catalog browser walk ran. The remaining starvation limit is accepted openly, not a claim of arbitrary-load robustness.
+- Merged base `devin/1795628358-m5-exit-test` without rewriting history. Only `PROGRESS.md` required manual conflict resolution; both branches' records remain. No production code or tests changed from `97dfa5e`.
+- M6 is now current, but no M6 code is authorized or started in this round. [The export design proposal](docs/reference/m6-export-proposal.md) is for owner review before implementation: file contracts, pure module boundaries, data fencing, exact validator candidates and license/maintenance checks, snapshots, delivery and two owner questions. Devin Review on `97dfa5e` finished at 02:23:48 UTC; absent relayed findings, this round will not push before 03:04:38 UTC (30 minutes after the new instruction was read).
+
+## PR #16 combined review round: local verification (2026-11-26)
+
+- Separate fixes: landscape Brief picture (`879f913`), anchored viewing help (`e3ca42f`), bounded unit matrix cases (`0b32773`), verbatim project names (`1ccee25`), and Summary sample wording (`05b208c`). Each reported behavior reproduced before repair; each has regression coverage. D81 now names Devin Review on every PR and links its 14 findings on PR #14, including a concrete reset example.
+- Final `npm run check`: 26 files passed; 2,384 tests passed; unit duration 25.73s; exit 0. Log: `/home/ubuntu/m5-pr16-check-final.log`.
+- Final pinned-Chromium `npm run e2e`: 27 files passed; 727 tests passed; 2,657.79s; exit 0. Log: `/home/ubuntu/m5-pr16-final-e2e.log`. Bundle 1,310 KB is below the unchanged 1,600 KB budget; the existing Vite single-chunk warning remains, not an environment-loading error.
+- Concurrent-load acceptance: full check passed all 2,384 tests while the complete 112-case catalog walk remained active (both exit 0). The two repaired matrix sweeps also passed 1,034 selected cases under the exact single-CPU diagnostic contention. The full single-CPU diagnostic had five other timeout failures; no claim is made that every aggregate sweep is robust under arbitrary CPU starvation.
+- Visually inspected the two Brief repairs: `/home/ubuntu/m5-brief-landscape-after.png`, `/home/ubuntu/m5-brief-help-after.png`. Other re-check UI changes have browser assertions but no new manual visual inspection.
+- One combined branch push follows; the PR #16 CI loop must inspect every job, including any skipped/cancelled result, and its final state is reported in the handoff. No timeout, coverage, rule or job limit was weakened. M5 remains open for independent re-review and person-only checks; no WAYPOINTS row, M6 or M7 work.
+
+
+## M5 gate re-check: Summary sample wording (2026-11-26)
+
+- M5R-2 reproduced and repaired: Summary now repeats Directions’ full sample-field disclosure, with a pointer to the Brief. It sits in the main text, preserving preview height. The browser regression waits for each destination screen and checks the full wording on both; existing helper tests cover complete sample text, mixed fields, empty drafts and unrelated equal words.
+- A first combined browser attempt stopped after the new test read Brief before Directions rendered. That was a test synchronization bug, not a missing product repair; after the heading wait, the complete run passes 27/27 files and 727/727 tests in 2,657.79s (exit 0). The final `npm run check` passes 26/26 files and 2,384/2,384 tests in 25.73s (exit 0). M5 remains open.
+
+
+## M5 gate re-check: preserve project names (2026-11-26)
+
+- M5R-1 reproduced: importing a name with a direction-control character changed the saved name. Imported and typed names now stay verbatim in project state and saving; only presentation strips the controls, and the disclosure states that storage is unchanged. Updated the saving table and its exact test links.
+- Regression coverage checks repeated core JSON opening, ordinary RTL letters, blank and malformed names, typed-name saving, file import, safe input display, and reload. Full combined checks pass: 26 unit files / 2,384 tests; pinned-Chromium e2e 27 files / 727 tests / 2,657.79s; exit 0 for both. M5 remains open.
+
+
+## M5 gate re-check: unit budgets under load (2026-11-26)
+
+- M5R-3 reproduces for both named aggregate tests: project-file reachability/preservation (5,311ms), and Advise versus Off (6,247ms), under single-CPU contention with the Catalog browser walk. That deliberately stronger diagnostic also timed out five other aggregate sweeps; it is not the ordinary-concurrency acceptance run.
+- Bound timed work by Direction (all 5,016 successive Option round trips) and by design (all 995 Off/Advise comparisons). Exact visited-set guards retain the full matrices and all assertions. The two repaired sweeps pass 1,034 selected cases under the same one-CPU contention in 15.34s. No limit increased.
+- Full `npm run check` passes while the catalog browser workload is still running: 26 files, 2,384 tests, unit phase 24.65s, exit 0. The background walk passes 112/112 in 712.56s, exit 0. The fixture-only source-reference failure from renamed preservation tests was corrected in the saving table, not bypassed. Full e2e verification of the combined round follows before the single push; M5 remains open.
+
+
+## PR #16 review: Brief viewing help (2026-11-26)
+
+- Reproduced at `15a48d0`: the desktop help paragraph ended at y=765.5 beyond the 720px viewport. Brief now uses the same positioned preview-control bar as other screens, so the absolute help panel anchors to its own controls. Browser regression opens and closes it and checks every viewport edge.
+- Verified with the same final quality and five-file browser run above: 1,352 unit tests and 149 browser tests pass, exits 0. Screenshot: `/home/ubuntu/m5-brief-help-after.png`. Both reviewed surfaces were visually checked; M5 remains open.
+
+
+## PR #16 review: landscape Brief (2026-11-26)
+
+- Reproduced on the reviewed head `15a48d0`: the live picture measured zero pixels high at 640×360 with touch. Mobile Brief sizing now reserves at least eight rem for the picture rather than allocating the whole pane a viewport fraction; short screens use normal scrolling instead of a sticky obstruction. Browser regression checks live owner text and visible picture geometry.
+- `npm run check`: 26 files/1,352 tests, 23.73s, exit 0. Affected browser files: 5 files/149 tests, 332.43s, exit 0. Screenshot: `/home/ubuntu/m5-brief-landscape-after.png`. M5 remains open.
+
+
 ## CI repair (2026-11-26; M5 remains open)
 
 - The former sequential 25-minute job cancelled; it did not complete the browser suite or dependency audit. The integration called this skipped, which was not a pass.
@@ -10,6 +73,20 @@
 - Merged the updated PR #14 base without rewriting history. The conflict was only this progress entry; code and verification inputs are unchanged. Final GitHub check states on the merged head are reported in the CI-loop handoff, not assumed from local checks.
 
 A fresh session reads this file to learn where the project stands. Update it after every unit of work.
+
+## M5 gate repairs (2026-11-25–26; local checks complete, milestone open)
+
+- CI follow-up: PR #14 (`931dd29`) now has 13 passing checks; PR #15 (`5064181`) has 14, including every browser shard and Devin Review. The updated base is merged into #15 with no history rewrite; only the progress entry conflicted, and GitHub reports no merge conflicts. Green runs: [#14](https://github.com/CatCorner22/Devin_Frontend/actions/runs/45730008852), [#15](https://github.com/CatCorner22/Devin_Frontend/actions/runs/45730088855).
+- The gate branch's first sharded CI run passed quality and 22/23 browser files. C-12's content and layout assertions passed, but its evidence screenshot failed because `/home/ubuntu` is not the runner's home. Use the actual home directory, preserving the screenshot and all assertions. After this fixture-only repair, `npm run check` passes 26 files/1,352 tests (unit phase 24.67s); the affected pinned-Chromium browser case passes 1/1 in 953ms, both exit 0. Full-suite production inputs are unchanged; the new complete CI result is reported in the handoff.
+
+
+- Three independent gate reports returned 19 findings. All reproduced; repairs and their regression coverage are recorded in `redteam/FINDINGS.md`. Owner footer text now survives even when it equals the sample, and sample matching never deletes content. Bidirectional controls stay inside bounded website fields; project-name formatting controls are removed with a notice. Existing Contact-copy and transient-view policies are explained, not silently changed.
+- D81 records the owner's review cadence verbatim; rule 12 now requires three reviewers per milestone gate, not per unit. D82 records the reversible presentation choices retained during repair.
+- The slow unit case was the aggregate fixed-floor/profile loop in `tokens.test.ts`; it now runs per design with full-visit and repair-count guards. The exit walk runs one Catalog-derived Step and page/theme scenario per test, with all Options and four scenarios, exact coverage guards and unchanged time limits. A four-Step prototype approached the limit; even a whole-walk one-Step prototype passed under one-core contention but reached 86.72s for one case. Neither near-limit result was accepted as robust: the final plan has 112 single-Step/single-scenario cases. The unit guard proves their exact 528 Mockup audits and 28 Studio audits.
+- CI previously cancelled at 25 minutes, preventing the dependency audit from running. This branch moves the audit into quality checks and discovers all browser files for parallel file shards. The Skin floor cases are split by page/theme to bound the longest shard. Earlier #14/#15 cancellations were misreported because the integration summary said skipped and the logs were not opened; those old runs are not passes. The default branch is `claude/brave-mayer-sawqz9`, unchanged.
+- `npm run check`: exit 0, 26 files/1,352 tests, 25.13s in the unit phase. Dependency audit: exit 0, no high/critical advisory outside recorded exceptions. All 12 new browser regressions passed across the affected-case run (11 passed, one bidi failure) and corrected bidi run (1 passed). The initial ordinary-inline-bdi implementation failed an adversarial PDI/RLO payload; a minimal Chromium check identified the escape, and bounded inline-block isolation fixes it. The final heavy-case CPU stress check passes: 8 typeface/accent scenarios on one pinned CPU while the full suite competed for CPU, 103.42s, with the original timeout. The first complete run found 717 passes and six failures: three wording expectations superseded by the required plain copy, one valid voice instruction that had been unnecessarily reworded, and two real preview-height regressions introduced by the viewing-state explanation. A compact native disclosure restores preview space; the tests now assert the required plain wording and honest mixed-sample note. All six previously failing cases and the disclosure interaction pass (7 tests, 38.99s). The final full rerun passes: 23 files, 723 tests, 2,685.26s, exit 0 (the standard full command with default/JSON reporter arguments only). Its 112 exit cases take 270.96s total; the slowest is 6.71s, with all 528 Mockup and 28 Studio audits intact. The longest browser file is Visual at 528.77s. CI results for this pushed branch and the original PR branches are reported with the handoff.
+- Visual check: `/home/ubuntu/m5-gate-c12-after.png` shows the edited business name beside the live preview at 1024×720. Other explanatory surfaces remain manually visually unverified. **M5 remains open** for independent re-review and person-only checks. No WAYPOINTS row, M6 or M7 work was added.
+
 
 ## M5 unit 6: Catalog exit walk (2026-11-25)
 
@@ -171,7 +248,7 @@ A fresh session reads this file to learn where the project stands. Update it aft
 
 **What the next session should do first.** CI runs 92 and 93 passed on 2026-11-14 (commits `a6c82ee` and `3908189`), so the main line is green. Read "Next" and "Waiting on the owner" below. If the owner has sent the ten trial answers, turn each named problem into a row in `redteam/FINDINGS.md` and repair the serious ones; M4 then closes on the owner's word and M5 starts with the Brief (the owner's own words in every preview).
 
-## Current work: M5 unit 5 (Skin changes); M4 (Step screen) stays open under D63.
+## Current work: M6 export design proposal; M4 (Step screen) stays open under D63.
 
 **Why M4 is not complete.** Its exit test has three parts: the owner uses the Studio on the private page; a keyboard-only pass; the owner picks the Studio's own look. The keyboard pass runs as an automated test. The owner's trial has not happened; `docs/trial-guide.md` walks the owner through it in about 25 minutes and asks ten questions. The three major ease-of-use findings that stood in the way were repaired on 2026-11-14 (U2-06 and U3-05 fixed; U2-08 fixed in part, with the rest stated on screen in words). Overlays and research rules belong to M5 in the plan; the owner asked for them early (decision D52), and they were built before M4's exit test.
 
@@ -184,6 +261,8 @@ A fresh session reads this file to learn where the project stands. Update it aft
 | M2 | Met: 190 unit tests (2026-11-14); the core imports no React and no browser API. |
 | M3 | Exit test met in CI since 2026-11-13 (pixel-difference tests, stored-picture gate). One part still open: nobody has confirmed that the private page shows the embedded pictures. |
 | M4 | In progress. |
+| M5 | Complete by owner acceptance, 2026-11-26: gate re-check has no blocker, all raised findings repaired, Catalog exit test and full CI pass. Person-only floors, explanatory-surface visual inspection and the single-CPU starvation limit remain open as stated above. |
+| M6 | Current: design proposal awaiting owner review; no implementation started. |
 
 ## What exists
 

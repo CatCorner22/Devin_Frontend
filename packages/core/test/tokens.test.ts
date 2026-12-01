@@ -49,14 +49,17 @@ describe('contrast profiles', () => {
     for (const d of designs) expect(deriveTokens(d.params, 'off').issues, d.label).toEqual([]);
   });
 
-  it('Advise reports exactly the pairs that fall short, and changes no additional color beyond fixed floors', () => {
-    for (const d of designs) {
+  describe('Advise reports exactly the pairs that fall short, and changes no additional color beyond fixed floors', () => {
+    const visited = new Set<string>();
+    afterAll(() => { expect([...visited].sort()).toEqual(designs.map((d) => d.label).sort()); });
+    it.each(designs)('$label', (d) => {
       const off = deriveTokens(d.params, 'off');
       const advise = deriveTokens(d.params, 'advise');
       expect(advise.css, d.label).toEqual(off.css);
       expect(advise.issues.every((i) => i.outcome === 'warning' && i.after === undefined), d.label).toBe(true);
       expect(advise.issues.map((i) => i.id).sort(), d.label).toEqual(advise.pairs.filter((p) => !p.passes).map((p) => p.id).sort());
-    }
+      visited.add(d.label);
+    });
   });
 
   it('Enforce brings every pair that the Mockup draws up to its requirement, measured again from the emitted colors', () => {
@@ -206,14 +209,18 @@ describe('contrast profiles', () => {
     });
   });
 
-  it('never lowers the contrast of a pair that Enforce reports on', () => {
+  it('Enforce improves every reported fixed-floor repair, measured from its emitted colors', () => {
+    let comparisons = 0;
     for (const d of designs) {
-      const off = new Map(deriveTokens(d.params, 'off').pairs.map((p) => [p.id, p.ratio]));
-      for (const pair of deriveTokens(d.params, 'enforce').pairs) {
-        const was = off.get(pair.id);
-        if (was !== undefined && was < pair.required) expect(pair.ratio, `${d.label}: ${pair.id}`).toBeGreaterThan(was);
+      const enforced = deriveTokens(d.params, 'enforce');
+      const pairs = new Map(enforced.pairs.map((pair) => [pair.id, pair]));
+      for (const repair of enforced.floorRepairs) {
+        const pair = pairs.get(repair.id)!;
+        expect(remeasure(pair, enforced.hex), `${d.label}: ${repair.id}`).toBeGreaterThan(repair.ratio);
+        comparisons++;
       }
     }
+    expect(comparisons, 'The fixtures must exercise real repairs, not an empty loop').toBeGreaterThan(0);
   });
 
   it('keeps the focus ring visible on a painted first screen in every profile (finding P-01)', () => {
