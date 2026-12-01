@@ -34,7 +34,7 @@ it('Prescription: downloads eight exact snapshot files without changing the proj
       expect(text, path).toBe(reference.text);
       files.push({ ...reference, text });
     }
-    expect(validateBundle({ formatVersion: 1, files })).toEqual([]);
+    expect(validateBundle({ formatVersion: 1, files }, contextWithNotices)).toEqual([]);
     expect(await saved(page)).toEqual(before);
     expect(await page.getByRole('button', { name: /ZIP/ }).count()).toBe(0);
     await expect.poll(async () => page.getByRole('status').allTextContents()).toContainEqual(expect.stringContaining('cannot confirm'));

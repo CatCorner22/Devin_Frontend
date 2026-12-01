@@ -49,7 +49,7 @@ it.each(STEPS)('covers every Option in exporter Step $id', (step) => {
     const project = pick(createProject(), step.id, option.id, stamp);
     const result = exportPrescription(project, exportContext);
     if (!result.ok) throw new Error(`${step.id}/${option.id}: ${JSON.stringify(result.errors)}`);
-    expect(validateBundle(result.value)).toEqual([]);
+    expect(validateBundle(result.value, exportContext)).toEqual([]);
     expect(result.value.files.find((f) => f.path === 'PRESCRIPTION.md')!.text).toContain(`"optionId": "${option.id}"`);
     visited.add(`${step.id}/${option.id}`);
   }
@@ -76,10 +76,10 @@ it('rejects duplicate paths, wrong media types, malformed JSON, changed CSS, cha
   const original = result.value;
   for (const path of ['tokens.json', 'tokens.css', 'shadcn-theme.json', 'mockup.html', 'DESIGN.md']) {
     const corrupt = { ...original, files: original.files.map((file) => file.path === path ? { ...file, text: path === 'mockup.html' ? file.text + '<script>alert(1)</script>' : 'broken' } : file) };
-    expect(validateBundle(corrupt).length, path).toBeGreaterThan(0);
+    expect(validateBundle(corrupt, exportContext).length, path).toBeGreaterThan(0);
   }
-  expect(validateBundle({ ...original, files: original.files.map(() => original.files[0]!) }).length).toBeGreaterThan(0);
-  expect(validateBundle({ ...original, files: original.files.map((file) => ({ ...file, mediaType: 'text/plain' })) }).length).toBeGreaterThan(0);
+  expect(validateBundle({ ...original, files: original.files.map(() => original.files[0]!) }, exportContext).length).toBeGreaterThan(0);
+  expect(validateBundle({ ...original, files: original.files.map((file) => ({ ...file, mediaType: 'text/plain' })) }, exportContext).length).toBeGreaterThan(0);
   const dtcg = JSON.parse(original.files.find((f) => f.path === 'tokens.json')!.text);
   expect(dtcg.$extensions['com.refraction'].css['--text-display']).toContain('clamp(');
   expect(Object.values(dtcg.tokens).every((token) => (token as { $type: string }).$type !== 'string')).toBe(true);

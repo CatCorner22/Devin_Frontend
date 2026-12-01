@@ -19,7 +19,7 @@ it('validates generated Prescription files and rejects every corrupt validator f
   expect([rejected, expected]).toEqual([committed.length, committed.length]);
   expect(generated).toBe(planned);
   expect(generated).toBe(bundles * GENERATED_KINDS);
-  expect(stdout).toContain('DESIGN.md validator is ours, not independent.');
+  expect(stdout).toContain('The DESIGN.md validator and the typed-token comparison use the exporter\'s own code, so they are not independent checks');
 });
 
 it('fails the run when a committed corrupt file is missing', async () => {

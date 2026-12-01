@@ -114,7 +114,7 @@ export async function runExportValidation() {
       if (message === null) throw new Error(`The validator accepted ${file}.`);
       console.log(`EXPECTED REJECTION ${file}: ${message}`);
     }
-    console.log(`Export validators: ${checked} bundles passed; ${INVALID_FIXTURES.length} of ${INVALID_FIXTURES.length} committed corrupt files and ${generated} of ${checked * GENERATED.length} generated corruptions rejected. DESIGN.md validator is ours, not independent.`);
+    console.log(`Export validators: ${checked} bundles passed; ${INVALID_FIXTURES.length} of ${INVALID_FIXTURES.length} committed corrupt files and ${generated} of ${checked * GENERATED.length} generated corruptions rejected. The DESIGN.md validator and the typed-token comparison use the exporter's own code, so they are not independent checks; the token parser and the theme schema are outside code.`);
     return { checked, committed: INVALID_FIXTURES.length, generated, generatedKinds: GENERATED.length };
   } finally { await server.close(); }
 }

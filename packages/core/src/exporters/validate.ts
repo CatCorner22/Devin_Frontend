@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { EXPORT_PATHS, type ExportIssue, type PrescriptionBundle } from './types.js';
+import { EXPORT_PATHS, type ExportContext, type ExportIssue, type PrescriptionBundle } from './types.js';
+import type { Project } from '../engine.js';
+import { buildExportModel } from './model.js';
+import { renderBundle } from './render.js';
 import { SHADCN_ROLES } from './shadcn.js';
 import { renderTokensCss, typedTokens } from './dtcg.js';
 import { designProblems, htmlProblems, prescriptionProblems } from './checks.js';
@@ -10,7 +13,20 @@ const canonical = (value: unknown): string => JSON.stringify(value, (_key, v: un
 const bundleSchema = z.strictObject({ formatVersion: z.literal(1), files: z.array(z.strictObject({ path: z.enum(EXPORT_PATHS), mediaType: z.enum(['text/markdown', 'text/css', 'application/json', 'text/html']), text: z.string().min(1) })).length(EXPORT_PATHS.length) });
 const extensionSchema = z.strictObject({ formatVersion: z.literal(1), theme: z.enum(['light', 'dark']), css: z.record(z.string(), z.string()) });
 
-export function validateBundle(bundle: PrescriptionBundle): readonly ExportIssue[] {
+/** The saved project that PRESCRIPTION.md carries in its first data block, or undefined when the block is missing or broken. */
+function savedProject(prescription: string): unknown {
+  const block = /\n## 1\. Your Decisions\n[^`]*\n```json\n([^`]*)\n```\n/.exec(prescription);
+  if (!block) return undefined;
+  try { return JSON.parse(block[1]!) as unknown; } catch { return undefined; }
+}
+
+/**
+ * Checks a bundle in two ways. The structural checks say what is wrong in plain terms. The reproduction check is the
+ * strict one: the saved project inside PRESCRIPTION.md, with the supplied font assets, determines every byte of all
+ * eight files, so each file must equal the file written again from that project. Files that disagree with each other,
+ * and any text added, moved or removed after export, fail it (re-check N-1, N-2, N-4).
+ */
+export function validateBundle(bundle: PrescriptionBundle, context: ExportContext): readonly ExportIssue[] {
   const shape = bundleSchema.safeParse(bundle);
   if (!shape.success) return shape.error.issues.map((issue) => ({ code: 'bundle-shape', path: issue.path.join('.'), message: issue.message }));
   const errors: ExportIssue[] = [];
@@ -50,5 +66,12 @@ export function validateBundle(bundle: PrescriptionBundle): readonly ExportIssue
   for (const problem of prescriptionProblems(files.get('PRESCRIPTION.md')!.text)) fail('PRESCRIPTION.md', problem);
   if (extension.success) for (const problem of designProblems(files.get('DESIGN.md')!.text, extension.data.css)) fail('DESIGN.md', problem);
   else if (!files.get('DESIGN.md')!.text.startsWith('---\n')) fail('DESIGN.md', 'DESIGN.md must start with delimited front matter.');
+  for (const file of bundle.files) if (/\p{Cs}/u.test(file.text)) fail(file.path, 'The file holds half of a character pair, which cannot be saved as written.');
+  const project = savedProject(files.get('PRESCRIPTION.md')!.text);
+  const model = project === undefined ? undefined : buildExportModel(project as Project, context);
+  if (!model?.ok) fail('PRESCRIPTION.md', 'The saved project in section 1 is missing or cannot be read, so the files cannot be compared with it.');
+  else for (const again of renderBundle(model.value).files) {
+    if (files.get(again.path)!.text !== again.text) errors.push({ code: 'bundle-reproduction', path: again.path, message: 'This file differs from the file that the saved project in PRESCRIPTION.md produces.' });
+  }
   return errors;
 }

@@ -961,7 +961,8 @@ describe('Studio: a stopped save stays answerable, and no tab loses its work to 
     expect(await hold.innerText()).toContain('Whichever you choose, the Studio first keeps the other copy');
     await page.locator('#project-name').fill('Work in this tab that matters');
     await settle(page);
-    await hold.getByRole('button', { name: 'Reload to see the other copy' }).click();
+    // Wait for the reload itself: a slow reload must not be read as the old page (re-check N-6).
+    await Promise.all([page.waitForEvent('load'), hold.getByRole('button', { name: 'Reload to see the other copy' }).click()]);
     await page.waitForSelector('.cards');
     await expect.poll(() => page.locator('#project-name').inputValue()).toBe('Changed in the other tab');
     const kept = await keptCopies(page);

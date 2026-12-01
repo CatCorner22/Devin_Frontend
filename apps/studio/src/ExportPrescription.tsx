@@ -41,7 +41,7 @@ export function ExportPrescription({ project }: { project: Project }): React.JSX
       <p>The Prescription gives a coding tool your Decisions, craft rules, floors, exact design values and two static reference pages. It is not a working website or a project file you can reopen here.</p>
       <button type="button" className="btn primary" disabled={busy} onClick={prepare}>Export Prescription</button>
       {prepared && <>
-        <p className="hint">These eight files are a snapshot of your committed Decisions when you pressed Export Prescription. Unpicked comparisons and viewing choices are not included. Download each file into the same folder; there is no ZIP.</p>
+        <p className="hint">These eight files are a snapshot of your committed Decisions when you pressed Export Prescription. Unpicked comparisons and viewing choices are not included. Download each file into the same folder; there is no ZIP. The snapshot lasts until you reload or close this page; your project itself stays saved.</p>
         <p className="hint">Start with PRESCRIPTION.md: it explains the other seven files. To see the design, open mockup.html in a browser.</p>
         {prepared.project !== project && <p className="note" role="status">Your project has changed since this snapshot. Press Export Prescription again to use the current Decisions.</p>}
         {prepared.result.ok ? <>

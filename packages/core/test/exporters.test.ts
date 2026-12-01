@@ -17,7 +17,7 @@ it('exports the eight deterministic files without changing the saved project', (
   expect(result.ok).toBe(true);
   if (!result.ok) throw new Error(JSON.stringify(result.errors));
   expect(result.value.files.map((file) => file.path)).toEqual(EXPORT_PATHS);
-  expect(validateBundle(result.value)).toEqual([]);
+  expect(validateBundle(result.value, { fonts: [] })).toEqual([]);
   expect(exportPrescription(project, { fonts: [] })).toEqual(result);
   expect(JSON.stringify(project)).toBe(before);
 });
