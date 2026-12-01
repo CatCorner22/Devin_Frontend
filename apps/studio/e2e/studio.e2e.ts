@@ -1204,7 +1204,9 @@ describe('Studio: a stopped save stays answerable, and no tab loses its work to 
     const hold = page.locator('.banner.hold');
     await hold.waitFor();
     await page.locator('#project-name').fill('Typed here, and it matters');
-    await hold.getByRole('button', { name: 'Reload to see the other copy' }).click();
+    // The reload is a navigation: wait for the page to load again before reading the field, so a slow reload is not read as a wrong name.
+    await Promise.all([page.waitForEvent('load'), hold.getByRole('button', { name: 'Reload to see the other copy' }).click()]);
+    await page.waitForSelector('.top');
     await expect.poll(() => page.locator('#project-name').inputValue()).toBe('Named in the other tab');
     expect((await keptCopies(page)).map((copy) => (JSON.parse(copy.text) as Project).name)).toContain('Typed here, and it matters');
     await context.close();
