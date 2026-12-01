@@ -1,6 +1,8 @@
 # Progress
 
-## Current milestone: M7 — the Fitter (gate review run: blockers found and repaired; an independent re-check has not run)
+## Current milestone: M7 — the Fitter (merged on the owner's instruction, D94; NOT complete: the independent re-check did not finish)
+
+**Close-out (2026-12-01).** The owner asked for every pending pull request to be squashed and merged and the work closed out until he returns. What is done for M7: the exit test, three gate reviews, every repair, CI (36 of 36 checks on `def437e`), and nine rounds of automated review. What is not done: the independent re-check was stopped before it reported, so M7 is not complete. **Next step on return:** run one independent re-check of M7 on the merged code, repair what it finds, then add the M7 completion record and start M8. One limit is open: M7-AR-17 (a link clipped by a closed part passes the focus check).
 
 **The gate (2026-12-01).** Three reviewers examined commit `a46a881`: the security attacker found 7 blockers, the first-time user 2, the drift and truth auditor none (4 majors). The automated review raised 6 findings. All are in `redteam/FINDINGS.md` (rows M7-S, M7-U, M7-D, M7-AR), with the raw reports beside it. The repairs are recorded in D93. The lead's own exit test had passed because the planted defects were the lead's own: the first-time user planted 30 others and the check missed 12.
 
