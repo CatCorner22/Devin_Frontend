@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, type Browser } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { craftLeftOut, exportPrescription, type Project } from '../../../packages/core/src/index.js';
+import { craftLeftOut, createProject, exportPrescription, type Project } from '../../../packages/core/src/index.js';
 import { exportContext, exportFixtures } from '../../../packages/core/test/export-fixtures.js';
 import { fitCheck, type FitResult } from '../../../plugin/src/check.js';
 import { PLANTED } from '../../../plugin/fixtures/planted.js';
@@ -75,9 +75,26 @@ function command(args: string[]): Promise<{ code: number; out: string }> {
   return new Promise((done) => execFile('node', ['plugin/scripts/fit-check.mjs', ...args], { maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => done({ code: error ? Number(error.code ?? 1) : 0, out: `${stdout}${stderr}` })));
 }
 
+/** A new project as the Studio starts it: its typeface is one the Studio ships, so FONTS.md carries that font's notice. */
+function shipped(): Project {
+  const base = createProject('Fitter');
+  return { ...base, content: { ...base.content, phone: '(212) 736-5000' } };
+}
+
+/** A Prescription folder written with the Studio's own font files and notices, as the Summary screen's Export writes it. */
+async function studioBundle(): Promise<{ dir: string; files: Record<string, string> }> {
+  const dir = mkdtempSync(join(tmpdir(), 'fitter-studio-'));
+  writeFileSync(join(dir, 'project.json'), JSON.stringify(shipped()));
+  const folder = join(dir, 'prescription');
+  await new Promise<void>((done, fail) => execFile('node', ['plugin/fixtures/export-bundle.mjs', join(dir, 'project.json'), folder], (error, _out, stderr) => (error ? fail(new Error(stderr)) : done())));
+  const files: Record<string, string> = {};
+  for (const path of ['tokens.css', 'mockup.html', 'FONTS.md']) files[path] = readFileSync(join(folder, path), 'utf8');
+  return { dir: folder, files };
+}
+
 describe('the fit-check command', () => {
   it('refuses a Prescription that was edited after the Studio wrote it, and measures nothing', async () => {
-    const b = bundle('plain');
+    const b = await studioBundle();
     writeFileSync(join(b.dir, 'tokens.css'), b.files['tokens.css']!.replace(/#[0-9a-f]{6}/i, '#ff00aa'));
     const result = await command(['--prescription', b.dir, '--build', join(b.dir, 'mockup.html')]);
     expect(result.code).toBe(2);
@@ -86,14 +103,17 @@ describe('the fit-check command', () => {
   }, 120_000);
 
   it('refuses a build that is not on this computer', async () => {
-    const b = bundle('plain');
+    const b = await studioBundle();
     const result = await command(['--prescription', b.dir, '--build', 'https://example.com/']);
     expect(result.code).toBe(2);
     expect(result.out).toContain('on this computer');
   }, 120_000);
 
   it('exits 0 on a faithful build, 1 on a blocker, writes the receipt and pictures, and stops the repair after three rounds', async () => {
-    const b = bundle('plain');
+    const b = await studioBundle();
+    // The Studio's export carries the font notices the Studio generates, which differ from the raw licence files the unit tests use.
+    const withTestFonts = exportPrescription(shipped(), exportContext);
+    expect(withTestFonts.ok && withTestFonts.value.files.find((file) => file.path === 'FONTS.md')!.text).not.toBe(b.files['FONTS.md']);
     const good = await command(['--prescription', b.dir, '--build', join(b.dir, 'mockup.html'), '--out', join(b.dir, 'good')]);
     expect(good.code, good.out.slice(-600)).toBe(0);
     expect(readFileSync(join(b.dir, 'good', 'receipt-mockup.html.txt'), 'utf8')).toContain('MEASURED BY A PROGRAM');

@@ -2,12 +2,11 @@
 // It first proves the Prescription is exactly what the Studio wrote, then measures the build. It runs from this repository,
 // because it loads the Studio's own code and font files to prove that.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createServer } from 'vite';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { loadStudio } from './studio.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, word, i, all) => (word.startsWith('--') ? [...pairs, [word.slice(2), all[i + 1] ?? '']] : pairs), []));
 const stop = (message) => { console.error(message); process.exit(2); };
 if (!args.prescription || !args.build) stop('Use: node plugin/scripts/fit-check.mjs --prescription <folder> --build <address or file> [--page home|contact] [--out <folder>]');
@@ -17,12 +16,10 @@ const out = resolve(args.out ?? join(folder, '.fit'));
 // The build is opened only from this computer: a file, or an address on localhost.
 const buildUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(args.build) ? args.build : existsSync(resolve(args.build)) ? pathToFileURL(resolve(args.build)).href : stop('The build must be a file on this computer or an address on localhost.');
 
-const server = await createServer({ root, configFile: false, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+const studio = await loadStudio();
+const { core, context: exportContext, fitCheck } = studio;
 let code = 0;
 try {
-  const core = await server.ssrLoadModule('/packages/core/src/index.ts');
-  const { exportContext } = await server.ssrLoadModule('/packages/core/test/export-fixtures.ts');
-  const { fitCheck } = await server.ssrLoadModule('/plugin/src/check.ts');
   const files = core.EXPORT_PATHS.map((path) => {
     if (!existsSync(join(folder, path))) stop(`The Prescription folder has no ${path}.`);
     return { path, mediaType: path.endsWith('.md') ? 'text/markdown' : path.endsWith('.css') ? 'text/css' : path.endsWith('.json') ? 'application/json' : 'text/html', text: readFileSync(join(folder, path), 'utf8') };
@@ -50,5 +47,5 @@ try {
     console.log(`\nPictures, the receipt and the repair plan are in ${out}`);
     code = result.blockers.length > 0 ? 1 : 0;
   } finally { await browser.close(); }
-} finally { await server.close(); }
+} finally { await studio.close(); }
 process.exit(code);
