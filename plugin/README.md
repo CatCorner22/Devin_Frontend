@@ -13,7 +13,7 @@ fitting: it has Claude build one screen from the Prescription, then measures the
 
 - **The Prescription itself.** It must be exactly what the Studio wrote, or nothing is measured against it.
 - **Token fit.** Every color, typeface and corner radius of the build is one of the design's, or one the reference page draws.
-- **Reference fit.** The build has the headings, landmarks, buttons and fields of the reference, in the same order and about the same places.
+- **Reference fit.** The build has the headings, landmarks, buttons, fields and links of the reference, in the same order and about the same places.
 - **The kit's page checks**: reading comfort, behavior, states, craft rules, and signs of a page made without care.
 - **The axe scanner**: no serious or critical fault.
 

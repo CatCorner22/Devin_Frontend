@@ -12,6 +12,7 @@ export const PLANTED: readonly Planted[] = [
   // The reference: parts missing, added, moved.
   { name: 'the main heading removed', ruleId: 'fit-reference', plant: (html) => html.replace(/<h1\b[\s\S]*?<\/h1>/, '') },
   { name: 'a button the reference does not have', ruleId: 'fit-reference', plant: afterMain('<p><button type="button" class="btn">Subscribe now</button></p>') },
+  { name: 'the main action drawn as plain text, no longer a link', ruleId: 'fit-reference', plant: (html) => html.replace(/<a class="btn btn-primary" href="[^"]*">([^<]*)<\/a>/, '<span class="btn btn-primary">$1</span>') },
   { name: 'the page pushed down by 80 px', ruleId: 'fit-reference', plant: style('main { margin-top: 80px !important; }') },
   // Floors.
   { name: 'text too faint to read (axe)', ruleId: 'fit-axe', blocker: true, plant: style('h1 { color: color-mix(in srgb, var(--bg) 92%, var(--text)) !important; }') },
