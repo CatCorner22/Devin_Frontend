@@ -1,6 +1,8 @@
 # Progress
 
-## Current milestone: M7 — the Fitter (gate review run: blockers found and repaired; a new independent re-check is running)
+## Current milestone: M8 — not started (M7 merged on 2026-12-01 by the owner's word; no independent re-check has run on its last repairs)
+
+**Merged (2026-12-01).** The owner asked for every pending pull request to be squashed and merged. Pull requests 10, 11, 13, 14, 15, 16, 17 and 18 are merged into the default branch, in that order; no conflict needed a hand repair. On the last commit of pull request 18 (`c0933f1`) CI passed 36 of 36 checks and `npm run check` gave 2,591 passed; the automated review's last finding was rejected with a measurement (a viewport line `width=device-width; minimum-scale=1` is drawn 980 px wide on a phone). What M7 does not rest on: no independent re-checker has looked at the repairs of the second re-check's 4 blockers; no model has run `/fit-build` or `/fit-repair`; the open rows M7-AR-17 and M7-R2-N6, N7, N10, N12, N13, N15, N17, N18, N20 to N23. The five dependency update pull requests (1, 2, 3, 7, 8) are not merged: one is a major TypeScript version, which the stack rule (D16, D27) holds back.
 
 **Order of work (the owner, 2026-12-01, D94).** First the independent re-check of M7 and the full test runs; then repair conflicts, squash and merge every pending pull request. The first re-check session was stopped before it reported, when the owner asked for a close-out; he then withdrew that. One limit is open: M7-AR-17 (a link clipped by a closed part passes the focus check).
 
