@@ -8,6 +8,8 @@ Present state of the checks (2026-12-01, run on the code of the commit that adds
 
 Two runs before this one were red and are kept on record. A repair of M6G-S-2 let a directional control reach the page title as a character reference; `npm run check` caught it and commit `c26051c` repairs it. The full browser run then failed 1 of 734 tests (the reload retest of finding F-2 in `studio.e2e.ts`): the app held the right name, and the test read the field before a slow reload had finished. The test now waits for the reload's `load` event; its assertion and its time limit are unchanged. In isolation it failed 2 of 27 runs before the change and passed 14 of 14 after it.
 
+After that run the automated review raised 1 more finding on `bf24294` (Review 5): with a header that stays in view, a menu link put its section under the header. It is repaired with a browser test and decision D88; on the repair, `npm run check` passes 2,574 unit tests and `npm run e2e` passes 28 files and 735 browser tests (3,144 s). These are the present counts; CI passed all 30 checks on `bf24294`, before this repair.
+
 A fresh copy of the repository needs `npx playwright install chromium` before `npm run e2e`; without it every browser test is skipped and the command fails. `README.md` now says so under "Running the checks".
 
 ## M6 unit 5 — exit-test records and final verification (2026-11-30)
@@ -298,7 +300,7 @@ A fresh session reads this file to learn where the project stands. Update it aft
 | M3 | Exit test met in CI since 2026-11-13 (pixel-difference tests, stored-picture gate). One part still open: nobody has confirmed that the private page shows the embedded pictures. |
 | M4 | In progress. |
 | M5 | Complete by owner acceptance, 2026-11-26: gate re-check has no blocker, all raised findings repaired, Catalog exit test and full CI pass. Person-only floors, explanatory-surface visual inspection and the single-CPU starvation limit remain open as stated above. |
-| M6 | Current: eight-file implementation and exit test pass (2,574 unit tests, validators, 734 browser tests after the gate repairs; first section). Not complete; three gate reviews and owner-only checks remain. |
+| M6 | Current: eight-file implementation and exit test pass (2,574 unit tests, validators, 735 browser tests after the gate repairs; first section). Not complete; the independent re-check of the repairs and the owner-only checks remain. |
 
 ## What exists
 
