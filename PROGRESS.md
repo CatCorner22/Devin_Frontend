@@ -1,6 +1,12 @@
 # Progress
 
-## M6 gate repair round (in progress)
+## Current milestone: M7 — the Fitter (not started)
+
+**M6 is complete (2026-12-01), closed by the lead under D83 on commit `1d4e6ec`.** The exit test passes: snapshot tests, and the token and design files pass their validators. On that commit CI passed all 31 checks, the automated review reported no finding, `npm run check` passed 2,582 unit tests, `npm run e2e` passed 798 browser tests and `npm run audit:deps` was clean. The second independent re-check (on `a15eaf8`) found no blocker.
+
+What the closure does not rest on, so the owner can weigh it: no independent re-checker has looked at the repairs made after `a15eaf8` (F-1 to F-6, the owner's six review comments, D91, automated reviews 7 and 8); the automated review and the tests are the only checks on them. A fractional window size was not run in a browser. No real AI model has read a hostile Prescription. The person-only floors, a visual review and any browser other than the pinned Chromium remain open. The owner can reopen M6.
+
+## M6 gate repair round (closed 2026-12-01; the record below is kept as written)
 
 Head at start: `f2bf23b`. The three gate reviewers and the automated review reported 24 distinct findings, one a blocker (M6G-D-1). All 24 were reproduced and a repair was written for each, with a test where the fault is in code (the first re-check later judged four of those repairs only partly done; see below); the table is in `redteam/FINDINGS.md` under "M6 gate repairs". Decisions D86 (the term Prescription names eight files) and D87 (shadcn accent roles) are the lead's and reversible. M6 remains open until CI is green on the repair commits and an independent re-check finds no blocker. No M7 code exists.
 
@@ -54,7 +60,7 @@ D83 now records “Please build all milestones without stopping”: close M5, th
 - Final name-edit verification: `npm run check` passes all 2,384 tests in 26 files (39.72s unit phase); full pinned-Chromium `npm run e2e` passes all 728 tests in 27 files (2,989.99s), both exit 0. Logs: `/home/ubuntu/m5-name-edit-check.log` and `/home/ubuntu/m5-name-edit-e2e.log`. The first check caught an unused import, then an existing disclosure assertion caught missing “project name” wording; both were corrected before the final full checks. No limits or coverage changed. This round has browser assertions but no new manual visual inspection.
 - Closure head `3da23a9` Actions run [46490283703](https://github.com/CatCorner22/Devin_Frontend/actions/runs/46490283703) completed successfully: quality, all 27 browser shards and aggregate passed, none skipped/cancelled. Its Devin Review raised the name-edit finding repaired in this follow-up.
 
-## Current milestone: M6 — implementation exit test passed; gate reviews pending
+## Earlier record: M6 — implementation exit test passed; gate reviews pending (superseded by the first section)
 
 The owner closed M5 after the independent gate re-check found no blocker and all three re-check findings were repaired. The complete Catalog exit walk covers 28 Steps, 132 Options, 528 Mockup audits and 28 Studio audits with no serious or critical axe violation. This closure supersedes the historical “M5 remains open” records below; those records are retained unchanged.
 
