@@ -8,6 +8,7 @@ fitting: it has Claude build one screen from the Prescription, then measures the
 | `/fit-build` | Claude reads the Prescription and builds one screen. |
 | `/fit-check` | A program draws the build and the reference page at 375, 768 and 1280 pixels wide and measures the build. |
 | `/fit-repair` | Claude repairs what was measured, smallest thing first. The budget is three rounds. |
+| `/fit-compare` | A program measures two builds of one screen, one made from the Prescription and one made without it, and hides which is which until you have judged them. |
 
 ## What `/fit-check` measures
 
@@ -43,3 +44,20 @@ failures first, each once with its widths; `receipt-<page>-full.txt` holds one l
 - The command writes only plain files into its output folder. It stops before it measures, and writes nothing, when that folder or a file in it is a link to another place, has a second name elsewhere (a hard link), or cannot be written.
 - A check counts as a repair round only when the build changed since the check before it. A check of another build, or a check with nothing left to repair, starts the count again.
 - The build's page can reach only its own address. A build that needs another address to draw (a remote picture, an API on another port) is drawn without it, and the request is reported as a blocker. A build given as a file is served from its own folder on this computer, so it can read the files beside it and no other.
+
+## The blind comparison (`/fit-compare`)
+
+The question of M8 is whether a Prescription that the Studio wrote makes Claude build a better screen than Claude builds
+without it. You answer it; a program cannot. The command only keeps the answer honest.
+
+1. A fresh session builds the control: the same screen from the product facts alone. It never sees the Prescription.
+2. `/fit-compare` measures both builds against the same Prescription with `/fit-check`, names them X and Y by chance, and
+   writes a sheet of pictures at 375, 768 and 1280 pixels wide. The sheet and the command's output do not say which is which.
+3. You answer the sheet's three questions in writing and open both builds in a browser.
+4. `--reveal` then prints the key and the measured figures of each build.
+
+What can go wrong. The control is measured against a design it was never given, so it will differ from the reference page
+by construction: its figures say how far a build without the Prescription lands from your design, and not that it is a
+worse page. The key file sits unlocked in the output folder; the blindness holds only if nobody opens it early. One pair
+of builds is one trial.
+

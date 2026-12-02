@@ -1,6 +1,10 @@
 # Progress
 
-## Current milestone: M8 — not started (M7 merged on 2026-12-01 by the owner's word; no independent re-check has run on its last repairs)
+## Current milestone: M8 — in progress (tooling built; the owner's real project and judgment are still to come)
+
+**M8, unit 1 (2026-12-01): the blind comparison and the first-project guide (D97).** `/fit-compare` measures a build made from the Prescription and a control made without it, names them X and Y by chance, writes a sheet of pictures, and gives the key and the figures only on `--reveal`. `/fit-check` now also writes `result-<page>.json` (rule names and counts only). `docs/first-project.md` walks the owner through one real project. Two browser tests cover the command (`fitter-compare.e2e.ts`). **Not done:** no real project has run; no model has run `/fit-build`, `/fit-repair` or `/fit-compare`; the three M8 gate reviewers have not run; the builds in the tests are the reference page and a copy with one planted defect, not a real control. M7's open rows are unchanged.
+
+**Before M8 (M7 merged on 2026-12-01 by the owner's word; no independent re-check has run on its last repairs).**
 
 **Merged (2026-12-01).** The owner asked for every pending pull request to be squashed and merged. Pull requests 10, 11, 13, 14, 15, 16, 17 and 18 are merged into the default branch, in that order; no conflict needed a hand repair. On the last commit of pull request 18 (`c0933f1`) CI passed 36 of 36 checks and `npm run check` gave 2,591 passed; the automated review's last finding was rejected with a measurement (a viewport line `width=device-width; minimum-scale=1` is drawn 980 px wide on a phone). What M7 does not rest on: no independent re-checker has looked at the repairs of the second re-check's 4 blockers; no model has run `/fit-build` or `/fit-repair`; the open rows M7-AR-17 and M7-R2-N6, N7, N10, N12, N13, N15, N17, N18, N20 to N23. The five dependency update pull requests (1, 2, 3, 7, 8) are not merged: one is a major TypeScript version, which the stack rule (D16, D27) holds back.
 
