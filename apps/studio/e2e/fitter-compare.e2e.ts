@@ -9,13 +9,24 @@ import { studioBundle } from './fitter-support.js';
 const compare = (args: string[]): Promise<{ code: number; out: string }> =>
   new Promise((done) => execFile('node', ['plugin/scripts/fit-compare.mjs', ...args], { maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => done({ code: error ? Number(error.code ?? 1) : 0, out: `${stdout}${stderr}` })));
 
+/** The height of the whole-page picture of the build made with the Prescription, and the height of the control's. */
+function key0(out: string): { tall: number; measured: number } {
+  const key = JSON.parse(readFileSync(join(out, 'key-mockup.html.json'), 'utf8')) as Record<'x' | 'y', { built: string }>;
+  const letter = key.x.built === 'with' ? 'x' : 'y';
+  const other = letter === 'x' ? 'y' : 'x';
+  return { tall: readFileSync(join(out, letter, 'whole-mockup.html-375.png')).readUInt32BE(20), measured: readFileSync(join(out, other, 'whole-mockup.html-375.png')).readUInt32BE(20) };
+}
+
 describe('the fit-compare command', () => {
   it('hides which build is which until the reveal, then gives the key and the measured figures', async () => {
     const b = await studioBundle();
     const floor = PLANTED.find((planted) => planted.blocker && planted.page !== 'contact.html')!;
     mkdirSync(join(b.dir, 'control'));
     const control = join(b.dir, 'control', 'index.html');
-    writeFileSync(control, floor.plant(b.files['mockup.html']!));
+    // The control leaves out the small navigation between the two reference pages, as /fit-build asks; the other build keeps it.
+    const bare = b.files['mockup.html']!.replace(/<nav aria-label="Reference pages">[\s\S]*?<\/nav>\n/, '');
+    expect(bare).not.toBe(b.files['mockup.html']);
+    writeFileSync(control, floor.plant(bare));
     const out = join(b.dir, 'compare');
     const run = await compare(['--prescription', b.dir, '--with', join(b.dir, 'mockup.html'), '--without', control, '--out', out]);
     expect(run.code, run.out.slice(-600)).toBe(0);
@@ -30,6 +41,10 @@ describe('the fit-compare command', () => {
     expect(sheet).toContain('y/whole-mockup.html-1280.png');
     expect(readFileSync(join(out, 'x', 'whole-mockup.html-375.png')).readUInt32BE(20)).toBeGreaterThan(800);
     expect(run.out).toContain(`--reveal --out '${out}'`);
+    // The faithful build keeps the reference page's scaffolding, which the measuring hides. The picture shows it, as a visitor
+    // would see it: the picture is taller than that of the control, which has none.
+    const shown = key0(out);
+    expect(shown.tall).toBeGreaterThan(shown.measured);
     expect(sheet).not.toMatch(/<script|https?:/);
     for (const letter of ['x', 'y']) for (const width of [375, 768, 1280]) expect(existsSync(join(out, letter, `build-mockup.html-${width}.png`))).toBe(true);
 

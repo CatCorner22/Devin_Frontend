@@ -435,6 +435,8 @@ async function measure(browser: Browser, input: FitInput, width: number, opened:
     // A page that moved itself to another address was not the build for the whole check, so nothing measured on it counts.
     if (left()) throw new Error('the page tried to leave its own address during the check');
     // Taken after every measurement, because drawing the whole page changes the window for a moment.
+    // The picture is for a person, who must see the page as a visitor gets it: the scaffolding hidden for the measuring is shown again.
+    await inPage(build, noScaffold.replace("el.style.setProperty('display', 'none', 'important')", "el.style.removeProperty('display')")).catch(() => undefined);
     const whole = await build.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide', timeout: 10_000 }).catch(() => new Uint8Array());
     return { width, findings: [...findings.map((finding) => at(width, finding)), ...reflow], changedShare, build: buildShot, reference: referenceShot, source, whole };
   }
