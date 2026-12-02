@@ -174,3 +174,14 @@ Facts read from the npm registry on 2026-11-13 with `npm view`. "Published" is t
 **What the check covers.** Existence at the pinned version; the license field; the publication date; that the package is not marked deprecated; that a recent release exists (maintenance). **What it does not cover.** The builder did not read the packages' source code, and `npm audit signatures` failed in this environment ("Failed to download"), so registry signatures are unverified. `npm audit` reports 0 high or critical advisories and 9 moderate ones, all one advisory (GHSA-g3hv-75wg-m249) in `minimatch`, which arrives through the lint tools and never ships in the page.
 
 **Notes on single rows.** `typescript` 6.0.3 is older than the newest release by decision D16. `playwright` was 1.63.0 by decision D28 until 2026-11-14; the owner then merged 1.65.0 (decision D53), and the rows of the six merged packages in the table below still show the versions checked on 2026-11-13. `@types/node` follows Node 22, not the newest Node. For `vite`, the newer 8.3.7 and 8.3.8 are inside the waiting period; a summary of the Vite changelog, produced by a fetch tool and not read line by line by the builder, shows no entry labelled as a security fix in either.
+
+## D97 — M8: what the tooling is, and what stays the owner's (2026-12-01)
+
+The owner said "continue" after M7 was merged. `PLAN.md` gives M8 as the owner's first real project, end to end, and its risk table says M8 repeats the M0 comparison with a Prescription that the tool made. The builder added one command, `/fit-compare`, and one guide, `docs/first-project.md`. The builder chose these; the owner can reverse each.
+
+- **A blind comparison of one pair.** `/fit-compare` measures a build made from the Prescription and a control made without it, hides which is which behind X and Y, and gives the key only on `--reveal`. It makes no statistical claim: one pair is one trial.
+- **The control is built in a fresh session** that has not read the Prescription. The command cannot enforce this; the instructions state it.
+- **`/fit-check` writes one more file,** `result-<page>.json`: rule names and counts only, no word of the page under test.
+- **No project content was invented.** The project, its words, and the judgment of the result are the owner's. The exit test of M8 cannot pass until the owner has run a real project.
+- **The Studio's permanent home** is the owner's choice (`PLAN.md`); it is not chosen here.
+
