@@ -53,8 +53,9 @@ without it. You answer it; a program cannot. The command only keeps the answer h
 1. A fresh session builds the control: the same screen from the product facts alone. It never sees the Prescription.
 2. `/fit-compare` measures both builds against the same Prescription with `/fit-check`, names them X and Y by chance, and
    writes a sheet of pictures at 375, 768 and 1280 pixels wide. The sheet and the command's output do not say which is which.
-3. You answer the sheet's three questions in writing and open both builds in a browser.
-4. `--reveal` then prints the key and the measured figures of each build.
+3. You answer the sheet's three questions in writing, from the pictures.
+4. `--reveal` then prints the key and the measured figures of each build. You then open both builds, use them with the
+   keyboard, and note whether your answer changes: you cannot open a build without learning which one it is.
 
 What can go wrong. The control is measured against a design it was never given, so it will differ from the reference page
 by construction: its figures say how far a build without the Prescription lands from your design, and not that it is a

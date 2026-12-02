@@ -25,8 +25,11 @@ describe('the fit-compare command', () => {
       expect(shown).not.toMatch(/control|WITH the|WITHOUT the|blocker|Fails/);
       expect(shown).not.toContain(floor.ruleId);
     }
-    expect(sheet).toContain('x/build-mockup.html-375.png');
-    expect(sheet).toContain('y/build-mockup.html-1280.png');
+    // The pictures are of the whole page, top to bottom, and taller than the first screen of 800 pixels.
+    expect(sheet).toContain('x/whole-mockup.html-375.png');
+    expect(sheet).toContain('y/whole-mockup.html-1280.png');
+    expect(readFileSync(join(out, 'x', 'whole-mockup.html-375.png')).readUInt32BE(20)).toBeGreaterThan(800);
+    expect(run.out).toContain(`--reveal --out '${out}'`);
     expect(sheet).not.toMatch(/<script|https?:/);
     for (const letter of ['x', 'y']) for (const width of [375, 768, 1280]) expect(existsSync(join(out, letter, `build-mockup.html-${width}.png`))).toBe(true);
 
@@ -74,4 +77,33 @@ describe('the fit-compare command', () => {
     expect(linked.code).toBe(2);
     expect(readFileSync(join(b.dir, 'target.txt'), 'utf8')).toBe('kept');
   });
+
+  // Two checks of a page that never stops working at one width, of about a minute each, and one more comparison.
+  it('shows no picture left by an earlier run, and prints a reveal command that runs nothing from the folder name', async () => {
+    const b = await studioBundle();
+    const build = join(b.dir, 'mockup.html');
+    // A picture left by an earlier run is not shown when this run's check reports none at that width.
+    const stale = join(b.dir, 'stale');
+    mkdirSync(join(stale, 'x'), { recursive: true });
+    mkdirSync(join(stale, 'y'));
+    for (const letter of ['x', 'y']) for (const kind of ['build', 'whole']) writeFileSync(join(stale, letter, `${kind}-mockup.html-768.png`), 'old');
+    mkdirSync(join(b.dir, 'hangs'));
+    writeFileSync(join(b.dir, 'hangs', 'index.html'), b.files['mockup.html']!.replace('<head>', '<head><script>if (innerWidth === 768) for (;;) {}</script>'));
+    const hung = await compare(['--prescription', b.dir, '--with', join(b.dir, 'hangs', 'index.html'), '--without', join(b.dir, 'hangs', 'index.html'), '--out', stale]);
+    expect(hung.code, hung.out.slice(-600)).toBe(0);
+    const staleSheet = readFileSync(join(stale, 'sheet-mockup.html.html'), 'utf8');
+    expect(staleSheet).not.toContain('mockup.html-768.png');
+    expect(staleSheet).toContain('No picture: the check did not finish at this width.');
+    expect(staleSheet).toContain('x/whole-mockup.html-375.png');
+
+    // The printed command holds the folder's name as one quoted word, so no part of the name is run.
+    const odd = join(b.dir, "it's $(touch pwned) `x`");
+    const quotedRun = await compare(['--prescription', b.dir, '--with', build, '--without', build, '--out', odd]);
+    expect(quotedRun.code, quotedRun.out.slice(-600)).toBe(0);
+    const printed = quotedRun.out.split('\n').find((line) => line.includes('--reveal'))!.trim();
+    const viaShell = await new Promise<string>((done) => execFile('sh', ['-c', printed], { cwd: process.cwd() }, (_error, stdout, stderr) => done(`${stdout}${stderr}`)));
+    expect(viaShell).toContain('THE KEY');
+    expect(existsSync('pwned')).toBe(false);
+    expect((await compare(['--prescription', b.dir, '--with', build, '--without', build, '--out', join(b.dir, 'a\nb')])).code).toBe(2);
+  }, 420_000);
 });

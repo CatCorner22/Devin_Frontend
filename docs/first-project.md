@@ -20,8 +20,8 @@ This guide takes one real project through both halves of Refraction: the eye exa
 | 6 | `/fit-repair <folder> <build> home`, at most three rounds | Claude repairs what was measured | After three rounds the command stops; what is left is listed |
 | 7 | In a **new** Claude session, outside this folder: ask for the same page from the product facts alone | The control build | If that session sees the Prescription, the comparison is void |
 | 8 | `/fit-compare <folder> <build> <control> home` | A sheet shows Build X and Build Y; the key stays hidden | Opening the key file or the folders `x` and `y` early ends the blindness |
-| 9 | Answer the sheet's three questions in writing; open both builds and use them with the keyboard | Your judgment, before any figure | |
-| 10 | Run the `--reveal` command the sheet step printed | The key and the measured figures | The control was never given your design, so it differs from the reference by construction |
+| 9 | Answer the sheet's three questions in writing, from the pictures | Your judgment, before any figure | A picture cannot show how a page behaves; step 10 covers that |
+| 10 | Run the `--reveal` command that step 8 printed; then open both builds, use them with the keyboard, and note whether your answer changes | The key and the measured figures | The control was never given your design, so it differs from the reference by construction |
 | 11 | Repeat 4 to 10 for `contact` | | |
 
 ## What to send back

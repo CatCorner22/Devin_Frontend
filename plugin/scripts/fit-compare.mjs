@@ -3,7 +3,7 @@
 // was built from the Prescription, and one that was built without it, from the product facts alone. The command hides which
 // is which behind the letters X and Y, chosen by chance, and writes a sheet of pictures for a person to judge. The key and
 // the figures stay in a file until the person asks for them with --reveal: the judgment comes first, the measurement after.
-import { closeSync, constants, existsSync, lstatSync, mkdirSync, openSync, readFileSync, writeSync } from 'node:fs';
+import { closeSync, constants, lstatSync, mkdirSync, openSync, readFileSync, writeSync } from 'node:fs';
 import { randomInt } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
@@ -18,10 +18,14 @@ const name = args.page === 'contact' ? 'contact.html' : 'mockup.html';
 if (args.page !== undefined && args.page !== 'home' && args.page !== 'contact') stop(USE);
 if (reveal ? !args.out || args.out.startsWith('--') : !args.prescription || !args.with || !args.without) stop(USE);
 if (args.out === '') stop(USE);
+// A name with a line break or another control character cannot be shown as a command a person can read and trust.
+if (/[\p{Cc}\p{Cf}\u2028\u2029]/u.test(args.out ?? args.prescription ?? '')) stop('The name of the folder has a character that cannot be shown. Name another folder.');
 const out = resolve(args.out ?? join(resolve(args.prescription), '.fit-compare'));
 const keyFile = join(out, `key-${name}.json`);
 const sheetFile = join(out, `sheet-${name}.html`);
 const WIDTHS = [375, 768, 1280];
+// The folder's name as one word of a shell command: inside single quotes nothing in it is run.
+const quoted = (text) => `'${text.replaceAll("'", "'\\''")}'`;
 
 const plainFile = (path) => { try { const entry = lstatSync(path); return entry.isFile() && !entry.isSymbolicLink() && entry.nlink === 1; } catch (error) { return error.code === 'ENOENT'; } };
 const put = (path, data) => {
@@ -29,7 +33,7 @@ const put = (path, data) => {
   const handle = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW, 0o644);
   try { writeSync(handle, data); } finally { closeSync(handle); }
 };
-const isResult = (r) => typeof r === 'object' && r !== null && [r.blockers, r.failed].every((list) => Array.isArray(list) && list.length <= 500 && list.every((id) => typeof id === 'string' && /^[a-z0-9-]{1,80}$/.test(id))) && Number.isInteger(r.notMeasured) && Number.isInteger(r.stopped);
+const isResult = (r) => typeof r === 'object' && r !== null && [r.blockers, r.failed].every((list) => Array.isArray(list) && list.length <= 500 && list.every((id) => typeof id === 'string' && /^[a-z0-9-]{1,80}$/.test(id))) && Number.isInteger(r.notMeasured) && Number.isInteger(r.stopped) && (r.pictures === undefined || (Array.isArray(r.pictures) && r.pictures.length <= 3 && r.pictures.every((p) => WIDTHS.includes(p?.width) && typeof p.whole === 'boolean')));
 
 if (reveal) {
   let key;
@@ -79,7 +83,12 @@ for (const letter of ['x', 'y']) {
   key[letter] = { built: builds[letter], result };
 }
 
-const picture = (letter, width) => (existsSync(join(out, letter, `build-${name}-${width}.png`)) ? `<img src="${letter}/build-${name}-${width}.png" alt="Build ${letter.toUpperCase()} at ${width} pixels wide" width="${Math.min(width, 620)}">` : `<p>No picture: the check did not finish at this width.</p>`);
+// Only a picture that this run's check reports is shown: a picture left in the folder by an earlier run may be of the other build.
+const picture = (letter, width) => {
+  const taken = (key[letter].result.pictures ?? []).find((p) => p.width === width);
+  if (!taken) return '<p>No picture: the check did not finish at this width.</p>';
+  return `<img src="${letter}/${taken.whole ? 'whole' : 'build'}-${name}-${width}.png" alt="Build ${letter.toUpperCase()} at ${width} pixels wide" width="${Math.min(width, 620)}">${taken.whole ? '' : '<p>This picture shows the first screen of the page only; the whole page could not be drawn.</p>'}`;
+};
 const sheet = `<!doctype html>
 <html lang="en">
 <head>
@@ -104,7 +113,7 @@ ol li { margin-bottom: 8px; }
 <li>Which build looks made by a skilled person: X, Y, both, or neither?</li>
 <li>What is the first thing you would change in each?</li>
 </ol>
-<p>The pictures show each page from top to bottom. A picture cannot show how a page behaves: open both builds in a browser and use them with the keyboard before you decide.</p>
+<p>The pictures show each page from top to bottom. A picture cannot show how a page behaves, and you cannot open a build without learning which one it is. So answer from the pictures first. After the key, open both builds in a browser, use them with the keyboard, and write down whether your answer changes.</p>
 ${WIDTHS.map((width) => `<h2>${width} pixels wide</h2>
 <div class="pair">
 <div><h3>Build X</h3>${picture('x', width)}</div>
@@ -115,4 +124,4 @@ ${WIDTHS.map((width) => `<h2>${width} pixels wide</h2>
 `;
 put(sheetFile, sheet);
 put(keyFile, JSON.stringify({ note: 'The key of a blind comparison. Read it with --reveal, after the judgment.', ...key }, null, 2) + '\n');
-console.log([`The sheet for the blind comparison is ${sheetFile}`, 'Which build is X and which is Y is not shown here. Open the sheet, answer its three questions in writing, then run:', `  node plugin/scripts/fit-compare.mjs --reveal${args.page === 'contact' ? ' --page contact' : ''} --out "${out}"`].join('\n'));
+console.log([`The sheet for the blind comparison is ${sheetFile}`, 'Which build is X and which is Y is not shown here. Open the sheet, answer its three questions in writing, then run:', `  node plugin/scripts/fit-compare.mjs --reveal${args.page === 'contact' ? ' --page contact' : ''} --out ${quoted(out)}`].join('\n'));
