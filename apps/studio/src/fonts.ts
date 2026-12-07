@@ -1,6 +1,7 @@
 // Font files travel inside the app as data URIs. A sandboxed preview cannot fetch files from the app's own address,
 // and the app never loads fonts from another site.
-import { FONTS, type FontId } from '@refraction/core';
+import { FONTS, type ExportContext, type FontId } from '@refraction/core';
+import { LICENSE_TEXTS, NOTICES } from './notices.generated';
 import bricolage from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?inline';
 import dmSans from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?inline';
 import fraunces from '@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2?inline';
@@ -33,12 +34,22 @@ const DATA: Partial<Record<FontId, string>> = {
 
 const cache = new Map<FontId, string>();
 
+export function exportFontContext(): ExportContext {
+  return { fonts: Object.entries(DATA).flatMap(([id, woff2DataUrl]) => {
+    const notice = NOTICES.find((entry) => entry.kind === 'font' && entry.name.includes(`(@fontsource-variable/${id})`));
+    if (!notice || !woff2DataUrl) return [];
+    const license = LICENSE_TEXTS[notice.license as keyof typeof LICENSE_TEXTS];
+    if (!license) return [];
+    return [{ id: id as FontId, woff2DataUrl, version: notice.version, sourceUrl: notice.repository, licenseText: [...notice.copyright, license].join('\n\n') }];
+  }) };
+}
+
 function face(id: FontId): string {
   const hit = cache.get(id);
   if (hit !== undefined) return hit;
   const data = DATA[id];
   const family = FONTS[id].stack.split(',')[0]?.replace(/"/g, '').trim() ?? '';
-  const css = data ? `@font-face{font-family:"${family}";src:url("${data}") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}` : '';
+  const css = data ? `@font-face{font-family:"${family}";src:url("${data}") format("woff2");font-weight:100 900;font-style:normal;font-display:block}` : '';
   cache.set(id, css);
   return css;
 }

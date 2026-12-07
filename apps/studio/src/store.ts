@@ -1,31 +1,21 @@
 // The Studio's state. Every change to the design goes through the engine in @refraction/core.
 import {
-  DIRECTIONS, STEPS, activeTunables, applyDirection, closerOptions, createProject, findDirection, findSkin, findStep, firstOpenStepId, generateDirections, keep, matchingOptionId,
-  nextStepId, overlaysOf, ownedValues, parseProject, pick, pickValues, prevStepId, previewParams, revert, setOverlay, setReason, startPlain, tune,
-  type A11yProfile, type DesignParams, type Direction, type GeneratedOption, type MockupFocus, type Project, type Skin, type Step,
+  DIRECTIONS, EMPTY_BRIEF, SAMPLE_CONTENT, STEPS, activeTunables, applyDirection, availableMockupFocus, closerOptions, createProject, effectiveParams, findDirection, findSkin, findStep, firstOpenStepId, generateDirections, isSampleContent,
+  nextStepId, overlaysOf, ownedValues, parseProject, prevStepId, projectNameText, revert, setOverlay, setReason, setSkin, skinsOf, startPlain, tune,
+  type A11yProfile, type BriefNotes, type DesignParams, type Direction, type MockupFocus, type MockupPage, type Project, type SiteContent, type Skin, type Step,
 } from '@refraction/core';
 import { create } from 'zustand';
+import { appliedCardId, cardSelection, selectionCardId, selectionProject, standardSelection, type StepSelection } from './selection';
 import {
   adoptStoredCopy, dropLeavingCopy, endRunningCopy, keepBackup, keepLeavingCopy, keepRunningCopy, keptAlready, leaveKeptNote, loadPrefs, settleLeavingCopies, storedProjectText, loadSaved, retryPageRead, saveBrowserNow, saveFile, savePrefs, saveProject, storedCopyChangedElsewhere, takeKeptNote, watchOtherTabs,
   type LoadResult, type RawCopy,
 } from './platform';
+export { CURRENT, appliedCardId, selectionCardId } from './selection';
 
 export type Device = 'phone' | 'tablet' | 'desktop';
 export const DEVICE_WIDTH: Record<Device, number> = { phone: 375, tablet: 768, desktop: 1280 };
-export type View = 'directions' | 'steps' | 'overlays' | 'summary' | 'licences';
-const VIEWS: readonly View[] = ['directions', 'steps', 'overlays', 'summary', 'licences'];
-
-/** The card that stands for the design as it is, when no Catalog Option matches it. */
-export const CURRENT = 'current';
-
-interface Variations {
-  round: number;
-  /** The values the variations were made from. The first card shows them, "as it was". */
-  origin: Partial<DesignParams>;
-  options: GeneratedOption[];
-  /** The card that was on show when the variations opened; "Back to the standard Options" returns to it. */
-  cameFrom: string;
-}
+export type View = 'brief' | 'directions' | 'steps' | 'overlays' | 'summary' | 'licences';
+const VIEWS: readonly View[] = ['brief', 'directions', 'steps', 'overlays', 'summary', 'licences'];
 
 /**
  * `idle`: nothing has changed since the page opened. `held`: the Studio is not saving, because a saved copy needs the owner's decision first.
@@ -60,12 +50,11 @@ export interface StudioState {
   history: Project[];
   view: View;
   stepId: string;
-  /** The card on show in the large preview. Looking is not deciding. */
-  shownId: string;
-  variations: Variations | null;
+  selection: StepSelection;
   /** Rises each time keyboard focus should move to the main thing on screen (the cards, or the page heading). */
   focusTick: number;
   device: Device;
+  previewPage: MockupPage;
   region: MockupFocus | 'auto';
   /** Structure Steps show the layout in gray unless this is off. */
   wireframe: boolean;
@@ -99,12 +88,17 @@ export interface StudioState {
   requestPlainStart(): void;
   moreDirections(): void;
   setProfile(profile: A11yProfile): void;
+  changeSkin(skinId: string | null): void;
   /** Switch one Overlay on or off for this project. */
   toggleOverlay(overlayId: string, on: boolean): void;
   rename(name: string): void;
+  setContent(content: SiteContent, field?: string): void;
+  setBrief(brief: BriefNotes, field: string): void;
+  requestSample(): void;
   /** Try once more to save, after a save failed (for example when the owner has made room in storage). */
   saveAgain(): void;
   setDevice(device: Device): void;
+  setPreviewPage(page: MockupPage): void;
   setRegion(region: MockupFocus | 'auto'): void;
   setWireframe(on: boolean): void;
   setStudioLook(look: 'studio' | 'project'): void;
@@ -128,28 +122,12 @@ export function directionName(project: Project, generated: Direction[] = []): st
   return skin ? `${name} in the Skin “${skin.name}”` : name;
 }
 
-/** The card that shows the design as it stands: the matching Catalog Option, or the "current" card. */
-export function appliedCardId(project: Project, step: Step): string {
-  return matchingOptionId(project.params, step) ?? CURRENT;
-}
-
 /** The parameters that a card of the current Step shows. */
-export function paramsForCard(state: Pick<StudioState, 'project' | 'stepId' | 'variations'>, cardId: string): DesignParams {
-  const { project, variations } = state;
-  // A card shows exactly the design that choosing it gives, including a second color that follows the main color
-  // (code review of 2026-11-13, finding "gaps 1").
-  if (variations) {
-    const generated = variations.options.find((o) => o.id === cardId);
-    const values = { ...variations.origin, ...(generated?.values ?? {}) };
-    try {
-      return pickValues(project, state.stepId, values).params;
-    } catch {
-      return { ...project.params, ...values };
-    }
-  }
-  if (cardId === CURRENT) return project.params;
-  const option = stepOf(state.stepId).options.find((o) => o.id === cardId);
-  return option ? previewParams(project, state.stepId, option.id) : project.params;
+export function paramsForCard(state: Pick<StudioState, 'project' | 'stepId' | 'selection'>, cardId: string): DesignParams {
+  const { project, selection } = state;
+  const step = stepOf(state.stepId);
+  const intent = cardId === selectionCardId(project, step, selection) ? selection : cardSelection(step, selection, cardId);
+  return effectiveParams(selectionProject(project, step, intent));
 }
 
 /**
@@ -192,7 +170,7 @@ function readHash(): { view: View; stepId?: string } | null {
 
 const hashFor = (view: View, stepId: string): string => (view === 'steps' ? `#${stepId}` : `#${view}`);
 /** Switched-on Overlays are work too: a project that holds nothing else is still asked about, and kept, before it is replaced (code review of 2026-11-14). */
-const hasWork = (project: Project): boolean => project.direction !== null || Object.keys(project.decisions).length > 0 || overlaysOf(project).length > 0;
+const hasWork = (project: Project): boolean => project.direction !== null || Object.keys(project.decisions).length > 0 || overlaysOf(project).length > 0 || project.brief !== undefined || !isSampleContent(project.content) || project.content.footerNote !== SAMPLE_CONTENT.footerNote;
 /** The names that the Studio itself gives a project. A project under another name holds something the owner typed. */
 const OWN_NAMES = ['My first project', 'My project'];
 /**
@@ -467,15 +445,20 @@ export const useStudio = create<StudioState>((set, get) => {
     // from …" with its Undo button vanished at once).
     const samePlace = state.view === view && state.stepId === step.id;
     let notice = samePlace ? state.notice : null;
-    if (leaving && !state.variations && state.shownId !== appliedCardId(state.project, leaving)) {
+    const shownId = selectionCardId(state.project, stepOf(state.stepId), state.selection);
+    if (leaving && state.selection.kind !== 'variation' && shownId !== appliedCardId(state.project, leaving)) {
       // A card that was looked at and not picked would otherwise vanish without a word (finding FTU-30).
-      const looked = leaving.options.find((o) => o.id === state.shownId)?.label;
+      const looked = leaving.options.find((o) => o.id === shownId)?.label;
       if (looked && !notice) {
         const from = leaving.id;
         notice = { text: `On the Step “${leaving.name}” you looked at “${looked}” but did not pick it. Your design did not change.`, actions: [{ label: `Go back to “${leaving.name}”`, run: () => { get().go('steps', from); get().show(leaving.options.find((o) => o.label === looked)!.id); } }] };
       }
     }
-    set({ view, stepId: step.id, variations: null, region: 'auto', shownId: appliedCardId(state.project, step), notice, focusTick: state.focusTick + 1 });
+    // The browser's report of a move that the Studio itself made (see above) must not move the keyboard focus a second time:
+    // it arrives a moment after the move, and it took the focus away from a control that the person had already reached
+    // (finding ISO-15: the focus left the Undo button for the card on show).
+    const echo = samePlace && !push;
+    set({ view, stepId: step.id, selection: echo ? state.selection : { kind: 'none' }, region: 'auto', notice, focusTick: echo ? state.focusTick : state.focusTick + 1 });
     const wanted = hashFor(view, step.id);
     if (window.location.hash !== wanted) {
       if (push) window.location.hash = wanted;
@@ -496,7 +479,7 @@ export const useStudio = create<StudioState>((set, get) => {
   /** Open a project that replaces the one on screen. The replaced project can be brought back with Undo. */
   const replaceProject = (project: Project, message: string): void => {
     commit(project);
-    set({ notice: { text: message, actions: [{ label: 'Undo', run: () => get().undo() }] } });
+    set({ selection: { kind: 'none' }, notice: { text: message, actions: [{ label: 'Undo', run: () => get().undo() }] } });
   };
 
   const applyPrefs = (): void => {
@@ -673,10 +656,10 @@ export const useStudio = create<StudioState>((set, get) => {
     history: [],
     view: 'directions',
     stepId: STEPS[0]!.id,
-    shownId: STEPS[0]!.defaultOptionId,
-    variations: null,
+    selection: { kind: 'none' },
     focusTick: 0,
     device: 'desktop',
+    previewPage: 'home',
     region: 'auto',
     wireframe: true,
     studioLook: 'studio',
@@ -768,36 +751,15 @@ export const useStudio = create<StudioState>((set, get) => {
     },
 
     show(cardId) {
-      set({ shownId: cardId });
+      const { stepId, selection } = get();
+      set({ selection: cardSelection(stepOf(stepId), selection, cardId) });
     },
 
     decideAndContinue() {
-      const { project, stepId, shownId, variations } = get();
+      const { project, stepId, selection } = get();
       const step = stepOf(stepId);
       const reasonBefore = project.decisions[stepId]?.reason;
-      if (variations) {
-        // The values on show: "as it was" (the values the variations started from), or one small step away from them.
-        const values = { ...variations.origin, ...(variations.options.find((o) => o.id === shownId)?.values ?? {}) };
-        const target = { ...project.params, ...values };
-        const unchanged = step.owns.every((key) => target[key] === project.params[key]);
-        const option = matchingOptionId(target, step);
-        if (unchanged) commit(keep(project, stepId));
-        else if (option) commit(pick(project, stepId, option));
-        else commit(pickValues(project, stepId, values));
-      } else if (shownId === appliedCardId(project, step) || !step.options.some((o) => o.id === shownId)) {
-        // (A card name that this Step does not have counts as the design as it stands; it must never reach `pick`, which
-        // refuses an unknown Option with an error. Code review, finding "gaps 3".)
-        // The design as it stands is on show: keep it. This records that the owner looked, and changes nothing.
-        // One case is a pick all the same. The card on show is an Option whose value follows another value ("Two colors: a
-        // third of the wheel apart"), and the design matches it only since the owner changed that other value; the starting
-        // design holds a fixed value there. The button names the Option, so the owner chooses it, and it follows from now
-        // on. As a mere keep it stopped matching at the next change of the main color, without a word (campaign 4, round 3).
-        const onShow = step.options.find((o) => o.id === shownId);
-        if (onShow?.derive && !project.decisions[stepId] && matchingOptionId(project.base, step) !== onShow.id) commit(pick(project, stepId, onShow.id));
-        else commit(keep(project, stepId));
-      } else {
-        commit(pick(project, stepId, shownId));
-      }
+      commit(selectionProject(project, step, selection));
       advance();
       // A pick of another Option removes the reason that the owner wrote for the earlier choice (see `pick`). Say so, on the
       // screen the owner now looks at, and offer to put the reason back without taking back the pick.
@@ -833,27 +795,24 @@ export const useStudio = create<StudioState>((set, get) => {
       // Putting a Step back removes its Decision, and with it the reason the owner wrote. The notice says so.
       const reason = project.decisions[stepId]?.reason;
       commit(revert(project, stepId));
-      set({ variations: null, shownId: appliedCardId(get().project, step), notice: { text: `“${step.name}” is back to the value this project started with.${reason ? ' The reason you wrote for this Step is removed with its Decision; Undo brings both back.' : ''}`, actions: [{ label: 'Undo', run: () => get().undo() }] } });
+      set({ selection: { kind: 'none' }, notice: { text: `${step.briefVoice ? 'Voice is back to Friendly and brief.' : `“${step.name}” is back to the value this project started with.`}${reason ? ' The reason you wrote for this Step is removed with its Decision; Undo brings both back.' : ''}`, actions: [{ label: 'Undo', run: () => get().undo() }] } });
       refocus();
     },
 
     startVariations() {
       const state = get();
       const step = stepOf(state.stepId);
-      if (activeTunables(step, get().project.params).length === 0) return;
+      if (activeTunables(step, effectiveParams(state.project)).length === 0) return;
       // Variations start from what is on show: a card the owner is looking at, or the design as it stands.
-      const origin = ownedValues(step, paramsForCard(state, state.shownId));
-      const round = state.variations ? state.variations.round + 1 : 0;
-      const options = closerOptions({ ...state.project, params: { ...state.project.params, ...origin } }, step.id, round);
-      set({ variations: { round, origin, options, cameFrom: state.variations?.cameFrom ?? state.shownId }, shownId: 'as-it-was' });
+      const originValues = ownedValues(step, paramsForCard(state, selectionCardId(state.project, step, state.selection)));
+      const round = state.selection.kind === 'variation' ? state.selection.round + 1 : 0;
+      const options = closerOptions({ ...state.project, params: { ...state.project.params, ...originValues } }, step.id, round);
+      set({ selection: { kind: 'variation', optionId: 'as-it-was', origin: state.selection, originValues, round, options } });
       refocus();
     },
 
     endVariations() {
-      const step = stepOf(get().stepId);
-      const back = get().variations?.cameFrom;
-      const exists = back === CURRENT ? appliedCardId(get().project, step) === CURRENT : step.options.some((o) => o.id === back);
-      set({ variations: null, shownId: back && exists ? back : appliedCardId(get().project, step) });
+      set({ selection: standardSelection(get().selection) });
       refocus();
     },
 
@@ -861,9 +820,9 @@ export const useStudio = create<StudioState>((set, get) => {
       // A slider always moves the design as it stands, and only the value that moved (findings FTU-05, FTU-06).
       const { project, stepId } = get();
       // A move that changes nothing records nothing: no hand-set Decision and no Undo step (code review, "screen 1").
-      if (project.params[key] === value) return;
+      if (effectiveParams(project)[key] === value) return;
       commit(tune(project, stepId, key, value), `slider:${stepId}:${String(key)}`);
-      set({ variations: null, shownId: appliedCardId(get().project, stepOf(stepId)) });
+      set({ selection: { kind: 'slider' } });
     },
 
     setReason(stepId, reason) {
@@ -876,11 +835,13 @@ export const useStudio = create<StudioState>((set, get) => {
       const skinName = skin?.name;
       const { project } = get();
       const inSkin = skinName ? `, in the Skin “${skinName}”` : '';
+      const lostSkin = !skin && project.skin && !skinsOf(direction).some((offered) => offered.id === project.skin)
+        ? ` This Direction does not offer the previous Skin, “${findSkin(project.skin)?.name ?? project.skin}”. The Skin is now unset.` : '';
       const replace = (): void => {
         const hadWork = hasWork(project);
         commit(applyDirection(get().project, direction, skin?.id));
         enter('steps', STEPS[0]!.id);
-        if (hadWork) set({ notice: { text: `Started again from “${direction.name}”${inSkin}.`, actions: [{ label: 'Undo', run: () => get().undo() }] } });
+        if (hadWork) set({ notice: { text: `Started again from “${direction.name}”${inSkin}.${lostSkin}`, actions: [{ label: 'Undo', run: () => get().undo() }] } });
         else if (skinName) set({ notice: { text: `Started from “${direction.name}”${inSkin}. The Skin changed colors only; every Step still starts from this Direction’s layout, letters, and shapes.` } });
       };
       const start = (): void => replaceKeepingCopy(replace, `you started again from “${direction.name}”`);
@@ -913,12 +874,49 @@ export const useStudio = create<StudioState>((set, get) => {
       commit({ ...get().project, a11y: profile });
     },
 
+    changeSkin(skinId) {
+      const legacy = skinId === null && get().project.skin && !get().project.skinLayer;
+      commit(setSkin(get().project, skinId));
+      set({ selection: { kind: 'none' }, notice: { text: legacy ? 'This older file already saved its starting Skin into its colors. No Skin removed the name, but cannot remove those saved colors. You can choose another Skin to change them.' : skinId === null ? 'The Skin is off. The saved colors beneath it are showing again.' : `The Skin “${findSkin(skinId)!.name}” covers earlier color choices. Those choices and your words are still saved. A later color choice takes priority for its own Step.`, actions: [{ label: 'Undo', run: () => get().undo() }] } });
+    },
+
     toggleOverlay(overlayId, on) {
       commit(setOverlay(get().project, overlayId, on));
     },
 
     rename(name) {
-      commit({ ...get().project, name: name.slice(0, 120) }, 'name');
+      const text = name.slice(0, 120);
+      commit({ ...get().project, name: text }, 'name');
+      if (projectNameText(text) !== text) set({ notice: { text: 'The saved name is unchanged. The project name field shows direction-changing formatting marks as �. Editing the name saves exactly the visible text, including those replacement characters.' } });
+    },
+
+    setContent(content, field) {
+      commit({ ...get().project, content }, field === undefined ? undefined : `content:${field}`);
+    },
+
+    setBrief(brief, field) {
+      const project = get().project;
+      const changedVoice = JSON.stringify(brief.voice) !== JSON.stringify(project.brief?.voice ?? EMPTY_BRIEF.voice) && project.decisions['voice'] !== undefined;
+      const decisions = { ...project.decisions };
+      if (changedVoice) delete decisions['voice'];
+      commit({ ...project, brief, decisions }, `brief:${field}`);
+      if (changedVoice) set({ notice: { text: 'The Brief changed the voice. Its earlier Step Decision and reason were removed. Undo can restore them.', actions: [{ label: 'Undo', run: () => get().undo() }] } });
+    },
+
+    requestSample() {
+      set({ confirmation: {
+        title: 'Replace your words with the sample?',
+        body: `This replaces all page text and clears the Brief notes and its voice Decision. Other design choices stay unchanged. ${UNDO_PROMISE}.`,
+        confirmLabel: 'Use the sample', cancelLabel: 'Keep my words',
+        run: () => {
+          const project = { ...get().project, content: createProject().content };
+          delete project.brief;
+          project.decisions = { ...project.decisions };
+          delete project.decisions['voice'];
+          commit(project);
+          set({ notice: { text: 'The sample content is back. The Brief notes and voice Decision are cleared; other design choices are unchanged.', actions: [{ label: 'Undo', run: () => get().undo() }] } });
+        },
+      } });
     },
 
     saveAgain() {
@@ -930,6 +928,10 @@ export const useStudio = create<StudioState>((set, get) => {
       void saveNow(true);
     },
 
+    setPreviewPage(previewPage) {
+      const region = get().region;
+      set({ previewPage, region: region === 'auto' ? region : availableMockupFocus(previewPage, region) });
+    },
     setDevice(device) {
       set({ device });
       storePrefs();
@@ -1004,7 +1006,10 @@ export const useStudio = create<StudioState>((set, get) => {
         ? now.name !== previous.name ? `Undone: the project’s name is “${plainName(previous.name)}” again.`
           : now.a11y !== previous.a11y ? 'Undone: the Contrast checks setting is back to how it was.'
             : differs(overlaysOf(now), overlaysOf(previous)) ? 'Undone: the Overlays are back to how they were.'
-              : null
+              : differs(now.content, previous.content) ? 'Undone: your page text is back to how it was.'
+                : differs(now.brief, previous.brief) ? 'Undone: your Brief notes are back to how they were.'
+                  : now.skin !== previous.skin || differs(now.skinLayer, previous.skinLayer) ? `Undone: the Skin is back to ${previous.skin ? `“${findSkin(previous.skin)?.name ?? 'the previous Skin'}”` : 'No Skin'}.`
+                    : null
         : null;
       const text = small
         ?? (wholeProject || !first
@@ -1014,7 +1019,7 @@ export const useStudio = create<StudioState>((set, get) => {
           : `Undone: the Steps ${touched.map((st) => `“${st.name}”`).join(' and ')} are back to how they were.`);
       const elsewhere = !wholeProject && first && first.id !== stepId ? first : null;
       set({
-        project: previous, history: history.slice(0, -1), variations: null, shownId: appliedCardId(previous, stepOf(stepId)),
+        project: previous, history: history.slice(0, -1), selection: { kind: 'none' },
         notice: { text, ...(elsewhere ? { actions: [{ label: `Go to “${elsewhere.name}”`, run: () => get().go('steps', elsewhere.id) }] } : {}) },
       });
       persist();

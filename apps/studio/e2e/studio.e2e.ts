@@ -3,7 +3,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { CITED_NAMES, DIRECTIONS, FONTS, OVERLAYS, RESEARCH_RULES, STEPS, applyDirection, createProject, deriveTokens, findSkin, pick, researchReport, skinParams, skinsOf, tradeWordsOutsideBrackets, tune, vaguePhrasesIn, type Project } from '@refraction/core';
+import { BEHAVIOR_DEFAULTS, CITED_NAMES, DIRECTIONS, EMPTY_BRIEF, FLOORS, FONTS, OVERLAYS, RESEARCH_RULES, STEPS, applyDirection, closerOptions, craftFor, createProject, deriveTokens, effectiveParams, findSkin, keep, pick, pickValues, researchReport, setSkin, skinParams, skinsOf, tradeWordsOutsideBrackets, tune, vaguePhrasesIn, type Project } from '@refraction/core';
+import { focusIsVisible } from '../../../packages/kit/src/page-checks/index.js';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
@@ -960,7 +961,8 @@ describe('Studio: a stopped save stays answerable, and no tab loses its work to 
     expect(await hold.innerText()).toContain('Whichever you choose, the Studio first keeps the other copy');
     await page.locator('#project-name').fill('Work in this tab that matters');
     await settle(page);
-    await hold.getByRole('button', { name: 'Reload to see the other copy' }).click();
+    // Wait for the reload itself: a slow reload must not be read as the old page (re-check N-6).
+    await Promise.all([page.waitForEvent('load'), hold.getByRole('button', { name: 'Reload to see the other copy' }).click()]);
     await page.waitForSelector('.cards');
     await expect.poll(() => page.locator('#project-name').inputValue()).toBe('Changed in the other tab');
     const kept = await keptCopies(page);
@@ -1203,7 +1205,9 @@ describe('Studio: a stopped save stays answerable, and no tab loses its work to 
     const hold = page.locator('.banner.hold');
     await hold.waitFor();
     await page.locator('#project-name').fill('Typed here, and it matters');
-    await hold.getByRole('button', { name: 'Reload to see the other copy' }).click();
+    // The reload is a navigation: wait for the page to load again before reading the field, so a slow reload is not read as a wrong name.
+    await Promise.all([page.waitForEvent('load'), hold.getByRole('button', { name: 'Reload to see the other copy' }).click()]);
+    await page.waitForSelector('.top');
     await expect.poll(() => page.locator('#project-name').inputValue()).toBe('Named in the other tab');
     expect((await keptCopies(page)).map((copy) => (JSON.parse(copy.text) as Project).name)).toContain('Typed here, and it matters');
     await context.close();
@@ -1314,6 +1318,9 @@ describe('Studio: a slow or faulty page database never costs a saved copy (code 
     await second.page.locator('.banner.hold').getByRole('button', { name: 'Open the newer copy' }).click();
     await expect.poll(() => second.page.locator('#project-name').inputValue()).toBe('Newer, on the page');
     expect((await keptCopies(second.page)).some((copy) => copy.text.includes('Older, in this browser'))).toBe(true);
+    // The button that was pressed is gone with its notice. The keyboard focus must not fall back to the page as a whole:
+    // it goes to the card on show of the opened project (kit review of 2026-11-18, F-40).
+    await expect.poll(() => second.page.evaluate(() => { const at = document.activeElement; return !at || at === document.body ? 'the page as a whole' : at.matches('.cards input[type="radio"]:checked') ? 'the card on show' : `${at.tagName.toLowerCase()}#${at.id}.${at.className}`; })).toBe('the card on show');
     // The main button acts on the opened project, without an error.
     await second.page.locator('.actions.sticky .primary').click();
     await settle(second.page);
@@ -1700,7 +1707,7 @@ describe('Studio: what the third round of campaign 4 found', () => {
     await context.close();
   });
 
-  it('records a pick, which follows the main color, when the owner keeps a following Option that the starting design did not have', async () => {
+  it('records a following choice when the owner explicitly picks an already-matching Option', async () => {
     // "Galactic Goth" starts with a fixed red second color (18 degrees). With the main color at 258, the red stands a third of
     // the wheel away, and the card "Two colors: a third of the wheel apart" is the one in use.
     const { context, page } = await open();
@@ -1712,6 +1719,7 @@ describe('Studio: what the third round of campaign 4 found', () => {
     await page.locator('.actions.sticky .primary').click();
     await waitForStep(page, 'Amount of color');
     expect(await mainButton(page)).toContain('Two colors: a third of the wheel apart');
+    await page.locator('label.option', { hasText: 'Two colors: a third of the wheel apart' }).click();
     await page.locator('.actions.sticky .primary').click();
     await settle(page);
     expect((await stored(page))?.decisions['color-strategy']).toMatchObject({ kind: 'picked', optionId: 'duo-triad' });
@@ -1987,11 +1995,12 @@ describe('Studio: skins, the same look in other colors (decision D52)', () => {
     await page.reload();
     await page.waitForSelector('.cards');
     expect(await page.locator('.rail-direction strong').innerText()).toBe('Midnight Aurora in the Skin “Sunset fade”');
-    expect(project.params).toEqual(expected);
-    expect(project.base).toEqual(expected);
+    expect(effectiveParams(project)).toEqual(expected);
+    expect(project.params).toEqual(aurora.params);
+    expect(project.base).toEqual(aurora.params);
     expect(project.decisions).toEqual({});
     // Colors changed; a value of layout, of letters, and of shape did not.
-    expect(project.params.accentHue).not.toBe(aurora.params.accentHue);
+    expect(effectiveParams(project).accentHue).not.toBe(aurora.params.accentHue);
     expect([project.params.hero, project.params.fontHeading, project.params.radius, project.params.accentLightness]).toEqual([aurora.params.hero, aurora.params.fontHeading, aurora.params.radius, aurora.params.accentLightness]);
     await context.close();
   });
@@ -2446,10 +2455,485 @@ describe('Studio: addresses and the browser’s Back button', () => {
   });
 });
 
+describe('Studio: Catalog craft and floors', () => {
+  it('shows current craft and every floor, with methods, limits and sources', async () => {
+    const project = pick(pick(createProject('Catalog rules'), 'theme', 'dark'), 'numerals', 'tabular');
+    const { context, page } = await open({ hash: '#summary', storage: { [LOCAL_KEY]: envelope(project) } });
+    const craft = page.getByTestId('craft-rules');
+    const floors = page.getByTestId('floors');
+    expect(await craft.locator(':scope > li').first().getAttribute('data-rule-id')).toBe(craftFor(project)[0]!.rule.id);
+    expect(await craft.locator(':scope > li').count()).toBe(craftFor(project).length);
+    expect(await floors.locator(':scope > li').count()).toBe(FLOORS.length);
+    expect(await floors.locator('button, input, select').count()).toBe(0);
+    for (const entry of [...craftFor(project), ...FLOORS]) {
+      const row = page.locator(`[data-rule-id="${entry.rule.id}"]`);
+      await row.locator('summary').click();
+      expect(await row.innerText()).toContain(entry.rule.plain);
+      expect(await row.innerText()).toContain('How to check:');
+      expect(await row.innerText()).toContain(entry.notChecked);
+      expect(await row.innerText()).toContain(entry.rule.reviewed);
+      expect(await row.innerText()).toContain(entry.rule.sources[0]!.title.replace(/the builder(?:'s|’s)?/gi, 'the assistant'));
+    }
+    expect(await floors.innerText()).toContain('Required on public pages only');
+    expect(await floors.innerText()).toContain('At least three quarters of real visits');
+    await context.close();
+  });
+
+  it('changes the applicable craft when a Decision changes, not the floors', async () => {
+    const project = pick(createProject('Dark rules'), 'theme', 'dark');
+    const { context, page } = await open({ hash: '#summary', storage: { [LOCAL_KEY]: envelope(project) } });
+    expect(await page.locator('[data-rule-id="craft-dark-theme-designed"]').count()).toBe(1);
+    await page.evaluate(() => { location.hash = '#theme'; });
+    await waitForStep(page, 'Light or dark');
+    await page.locator('#option-light').check();
+    await page.getByRole('button', { name: /Pick “Light” and continue/ }).click();
+    await page.locator('.top-nav a[href="#summary"]').click();
+    await page.getByRole('heading', { name: 'Floors', exact: true }).waitFor();
+    expect(await page.locator('[data-rule-id="craft-dark-theme-designed"]').count()).toBe(0);
+    expect(await page.getByTestId('floors').locator(':scope > li').count()).toBe(FLOORS.length);
+    await context.close();
+  });
+});
+
+describe('Studio: Brief', () => {
+  it('Brief review: editing a menu label after About brings the header back', async () => {
+    const { context, page } = await open({ hash: '#brief' });
+    await page.getByLabel('About text', { exact: true }).fill('Careful repairs for old houses.');
+    await page.getByLabel('Menu label 1', { exact: true }).fill('Our repair work');
+    const header = page.frameLocator('.brief-preview iframe').locator('.site-header');
+    await expect.poll(() => header.isVisible()).toBe(true);
+    expect(await header.innerText()).toContain('Our repair work');
+    await context.close();
+  });
+
+  it('Brief review: the sticky phone action stays bounded and warns about shortening', async () => {
+    const project = { ...worked('Long phone action'), overlays: ['sticky-call'] };
+    const { context, page } = await open({ hash: '#brief', storage: { [LOCAL_KEY]: envelope(project) } });
+    await page.getByLabel('Main button label', { exact: true }).fill('W'.repeat(600));
+    await page.locator('.top-nav a[href="#summary"]').click();
+    await page.getByRole('button', { name: 'Phone', exact: true }).click();
+    const bar = page.frameLocator('.summary-side iframe').locator('.sticky-call');
+    await bar.scrollIntoViewIfNeeded();
+    expect(await bar.evaluate((el) => el.getBoundingClientRect().height)).toBeLessThanOrEqual(96);
+    expect(await bar.locator('.btn').evaluate((el) => ({ ending: getComputedStyle(el).textOverflow, shortened: el.scrollWidth > el.clientWidth }))).toEqual({ ending: 'ellipsis', shortened: true });
+    await page.locator('.top-nav a[href="#brief"]').click();
+    expect(await page.locator('.brief-editor').innerText()).toContain('one line with an ellipsis');
+    await context.close();
+  });
+
+  it('Brief review: editing a lower section keeps that section in view', async () => {
+    const { context, page } = await open({ hash: '#brief' });
+    const frame = page.frameLocator('.brief-preview iframe');
+    await frame.locator('.about').evaluate((el) => el.scrollIntoView());
+    await page.getByLabel('About text', { exact: true }).fill('We repair old houses with care.');
+    await expect.poll(() => frame.locator('.about p').first().evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return el.textContent?.includes('We repair old houses') && box.top >= 0 && box.top < window.innerHeight;
+    })).toBe(true);
+    await context.close();
+  });
+
+  it('Brief review: allowed button labels fit the phone without clipping', async () => {
+    const { context, page } = await open({ hash: '#summary' });
+    await page.getByRole('button', { name: 'Phone', exact: true }).click();
+    await page.evaluate(() => { location.hash = '#brief'; });
+    for (const label of ['Book a careful repair '.repeat(30).slice(0, 600), 'W'.repeat(600)]) {
+      await page.getByLabel('Main button label', { exact: true }).fill(label);
+      const button = page.frameLocator('.brief-preview iframe').locator('.hero .btn-primary');
+      await expect.poll(() => button.innerText()).toBe(label.trim());
+      expect(await button.evaluate((el) => {
+        const range = el.ownerDocument.createRange();
+        range.selectNodeContents(el);
+        const box = el.getBoundingClientRect();
+        return [...range.getClientRects()].every((rect) => rect.left >= box.left && rect.right <= box.right && rect.left >= 0 && rect.right <= 375);
+      })).toBe(true);
+    }
+    await context.close();
+  });
+
+  it('Brief review: each list add and remove has its own Undo step', async () => {
+    const { context, page } = await open({ hash: '#brief' });
+    const remove = page.getByRole('button', { name: /^Remove service / });
+    const original = await remove.count();
+    await page.getByRole('button', { name: 'Add service', exact: true }).click();
+    await page.getByRole('button', { name: 'Add service', exact: true }).click();
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    expect(await remove.count()).toBe(original + 1);
+    await remove.last().click();
+    await remove.last().click();
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    expect(await remove.count()).toBe(original);
+    await context.close();
+  });
+
+  const typeWords = async (page: Page): Promise<void> => {
+    await page.getByLabel('Business name', { exact: true }).fill('Moss & Stone');
+    await page.getByLabel('Who the page is for', { exact: true }).fill('People who repair old homes');
+  };
+  const background = (page: Page): Promise<void> => page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+
+  it('Brief: words reach every preview and survive reload and a file', async () => {
+    const { context, page } = await open({ hash: '#brief' });
+    await typeWords(page);
+    const headline = 'Repair <old> homes & keep their stories';
+    await page.getByLabel('Headline', { exact: true }).fill(headline);
+    await page.getByLabel('Phrase to highlight in the headline', { exact: true }).fill('keep their stories');
+    await page.getByLabel('Service 1: Name', { exact: true }).fill('Sash window repairs');
+    await page.getByLabel('Voice: formal or friendly').selectOption('formal');
+    await page.getByLabel('Words to avoid (one word or phrase per line)', { exact: true }).fill('supercharge\nseamlessly');
+    await expect.poll(() => page.frameLocator('.brief-preview iframe').locator('h1').innerText()).toBe(headline);
+    await expect.poll(() => page.frameLocator('.brief-preview iframe').locator('mark').innerText()).toBe('keep their stories');
+    expect(await page.frameLocator('.brief-preview iframe').locator('body').innerText()).toContain('Sample content for design preview.');
+    await settle(page);
+    await page.reload();
+    await page.getByLabel('Business name', { exact: true }).waitFor();
+    expect(await page.getByLabel('Who the page is for', { exact: true }).inputValue()).toBe('People who repair old homes');
+    await page.locator('.top-nav a[href="#directions"]').click();
+    expect(await page.locator('.teach').first().innerText()).not.toContain('made-up dental practice');
+    await page.locator('.top-nav a').filter({ hasText: 'Steps' }).click();
+    await page.waitForSelector('.cards iframe');
+    await expect.poll(() => page.frameLocator('.preview-wrap iframe').locator('h1').innerText()).toBe(headline);
+    await expect.poll(() => page.frameLocator('.cards iframe').first().locator('h1').innerText()).toBe(headline);
+    await page.locator('.top-nav a[href="#overlays"]').click();
+    await expect.poll(() => page.frameLocator('.preview-wrap iframe').locator('h1').innerText()).toBe(headline);
+    await page.locator('.top-nav a[href="#summary"]').click();
+    await expect.poll(() => page.frameLocator('.summary-side iframe').locator('h1').innerText()).toBe(headline);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the project file', exact: true }).click()]);
+    const text = readFileSync((await download.path())!, 'utf8');
+    const exported = JSON.parse(text) as Project;
+    expect(exported.brief?.voice.tone).toBe('formal');
+    expect(exported.brief?.wordsToAvoid).toEqual(['supercharge', 'seamlessly']);
+    expect(exported.content.services[0]?.title).toBe('Sash window repairs');
+    const second = await open({ hash: '#summary' });
+    await second.page.locator('#project-file').setInputFiles({ name: 'own.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+    await second.page.locator('.top-nav a[href="#brief"]').click();
+    await expect.poll(() => second.page.getByLabel('Business name', { exact: true }).inputValue()).toBe('Moss & Stone');
+    expect(await second.page.getByLabel('Who the page is for', { exact: true }).inputValue()).toBe('People who repair old homes');
+    await second.context.close();
+    await context.close();
+  });
+
+  it('Brief: opening writes nothing', async () => {
+    const saved = envelope(createProject());
+    const { context, page } = await open({ hash: '#brief', storage: { [LOCAL_KEY]: saved }, pageDb: { doc: null, getDelay: 2500 }, dontWaitUntilOpen: true });
+    expect(await page.locator('.brief-editor').count()).toBe(0);
+    await background(page);
+    expect(await rawStored(page, LOCAL_KEY)).toBe(saved);
+    await page.getByLabel('Business name', { exact: true }).waitFor();
+    expect(await page.getByLabel('Who the page is for', { exact: true }).inputValue()).toBe('');
+    expect((await stored(page))?.brief).toBeUndefined();
+    await context.close();
+  });
+
+  it('Brief: pending words flush on background', async () => {
+    const { context, page } = await open({ hash: '#brief' });
+    await typeWords(page);
+    await background(page);
+    expect((await stored(page))?.content.business).toBe('Moss & Stone');
+    expect((await stored(page))?.brief?.audience).toBe('People who repair old homes');
+    await context.close();
+  });
+
+  it('Brief: words save to both stores', async () => {
+    const { context, page } = await open({ hash: '#brief', pageDb: { doc: null } });
+    await typeWords(page);
+    await settle(page);
+    const doc = await page.evaluate(() => (window as unknown as { __pageDb: { doc: { project: string } } }).__pageDb.doc);
+    expect(JSON.parse(doc.project)).toEqual(await stored(page));
+    expect((await stored(page))?.brief?.audience).toBe('People who repair old homes');
+    await context.close();
+  });
+
+  it('Brief: failed saves keep words and retry', async () => {
+    const { context, page } = await open({ hash: '#brief' });
+    expect(await fillStorage(page, 0)).toBe(true);
+    await typeWords(page);
+    await settle(page);
+    expect(await page.locator('.save-state').innerText()).toContain('Cannot save here');
+    expect(await page.getByLabel('Business name', { exact: true }).inputValue()).toBe('Moss & Stone');
+    await page.evaluate(() => window.localStorage.removeItem('test.capacity'));
+    await page.getByRole('button', { name: 'Try to save again' }).click();
+    await expect.poll(async () => (await stored(page))?.brief?.audience).toBe('People who repair old homes');
+    expect((await stored(page))?.content.business).toBe('Moss & Stone');
+    await context.close();
+  });
+
+  it('Brief: held words stay in a kept copy', async () => {
+    const { context, page } = await open({ hash: '#brief', storage: { [LOCAL_KEY]: '{broken' } });
+    await typeWords(page);
+    await background(page);
+    expect(await rawStored(page, LOCAL_KEY)).toBe('{broken');
+    expect((await keptCopies(page)).some((copy) => {
+      try { const p = JSON.parse(copy.text) as Project; return p.content.business === 'Moss & Stone' && p.brief?.audience === 'People who repair old homes'; } catch { return false; }
+    })).toBe(true);
+    await page.reload();
+    expect(await rawStored(page, LOCAL_KEY)).toBe('{broken');
+    expect((await keptCopies(page)).some((copy) => copy.text.includes('People who repair old homes'))).toBe(true);
+    await context.close();
+  });
+
+  it('Brief: another tab stops saving', async () => {
+    const { context, page } = await open({ hash: '#brief' });
+    await typeWords(page);
+    await settle(page);
+    const other = await context.newPage();
+    await other.goto(pageUrl + '#brief');
+    await other.getByLabel('Business name', { exact: true }).fill('Other studio');
+    await page.locator('.banner.hold').waitFor();
+    expect(await page.getByLabel('Business name', { exact: true }).inputValue()).toBe('Moss & Stone');
+    expect(await page.locator('.banner.hold').getByRole('button', { name: 'Keep this tab’s copy' }).count()).toBe(1);
+    expect(await page.locator('.banner.hold').getByRole('button', { name: 'Reload to see the other copy' }).count()).toBe(1);
+    await context.close();
+  });
+
+  it('Brief: warnings never block and the sample has a way back', async () => {
+    const { context, page } = await open({ hash: '#brief' });
+    await page.getByLabel('Business name', { exact: true }).fill('Lorem ipsum');
+    await page.getByLabel('Who the page is for', { exact: true }).fill('Local families');
+    await page.getByLabel('Words to avoid (one word or phrase per line)', { exact: true }).fill('local');
+    await page.getByLabel('Headline', { exact: true }).fill('<img src=x onerror=alert(1)> Local work');
+    await page.getByLabel('Phrase to highlight in the headline', { exact: true }).fill('not in headline');
+    expect(await page.locator('.brief-editor').innerText()).toContain('may be made-up or generic');
+    expect(await page.locator('.brief-editor').innerText()).toContain('words-to-avoid list');
+    expect(await page.locator('.brief-editor').innerText()).toContain('must occur in the headline');
+    await expect.poll(() => page.frameLocator('.brief-preview iframe').locator('h1').innerText()).toBe('<img src=x onerror=alert(1)> Local work');
+    expect(await page.frameLocator('.brief-preview iframe').locator('script, h1 img').count()).toBe(0);
+    expect(await page.getByLabel('Business name', { exact: true }).getAttribute('maxlength')).toBe('600');
+    await settle(page);
+    expect((await stored(page))?.content.business).toBe('Lorem ipsum');
+    await page.getByRole('button', { name: 'Restore sample content' }).click();
+    await page.getByRole('button', { name: 'Keep my words', exact: true }).click();
+    expect(await page.getByLabel('Business name', { exact: true }).inputValue()).toBe('Lorem ipsum');
+    await page.getByRole('button', { name: 'Restore sample content' }).click();
+    await page.getByRole('button', { name: 'Use the sample', exact: true }).click();
+    expect(await page.getByLabel('Business name', { exact: true }).inputValue()).toBe('Harbor Street Dental');
+    expect(await page.locator('.brief-editor').innerText()).toContain('Some page fields still match the sample');
+    await page.locator('.banner').getByRole('button', { name: 'Undo', exact: true }).click();
+    expect(await page.getByLabel('Business name', { exact: true }).inputValue()).toBe('Lorem ipsum');
+    expect(await page.getByLabel('Who the page is for', { exact: true }).inputValue()).toBe('Local families');
+    await context.close();
+  });
+});
+
+describe('Studio: behavior Steps', () => {
+  it('PR13: Overlays isolates helpers rather than offering an ineffective page selector', async () => {
+    const { context, page } = await open({ hash: '#overlays' });
+    expect(await page.getByRole('combobox', { name: 'Preview page', exact: true }).count()).toBe(0);
+    expect(await page.locator('.stage').innerText()).toContain('shows the helpers, not a page');
+    await context.close();
+  });
+
+  it('inner page: switch pages without changing the project', async () => {
+    const initial = createProject();
+    const { context, page } = await open({ hash: '#summary', storage: { [LOCAL_KEY]: envelope(initial) } });
+    const frame = page.frameLocator('.summary-side iframe');
+    await page.getByRole('combobox', { name: 'Preview page', exact: true }).selectOption('contact');
+    await expect.poll(() => frame.locator('h1').innerText()).toBe(initial.content.contactTitle);
+    expect(await frame.locator('.hero').isVisible()).toBe(false);
+    expect(await frame.locator('form').isVisible()).toBe(true);
+    await page.locator('.top-nav a[href="#overlays"]').click();
+    await page.locator('#overlays-title').waitFor();
+    expect(await page.getByRole('combobox', { name: 'Preview page', exact: true }).count()).toBe(0);
+    await page.evaluate(() => { location.hash = '#radius'; });
+    await page.locator('.preview-wrap iframe').waitFor();
+    await expect.poll(() => page.frameLocator('.preview-wrap iframe').locator('body').getAttribute('data-page')).toBe('contact');
+    expect(await page.frameLocator('.option iframe').first().locator('.hero').isVisible()).toBe(true);
+    await settle(page);
+    expect(await stored(page)).toEqual(initial);
+    await page.reload();
+    await page.getByRole('combobox', { name: 'Preview page', exact: true }).waitFor();
+    expect(await page.getByRole('combobox', { name: 'Preview page', exact: true }).inputValue()).toBe('home');
+    await context.close();
+  });
+
+  it('inner page: owner words survive reload and a file', async () => {
+    const { context, page } = await open({ hash: '#brief' });
+    const title = 'Arrange a window repair';
+    const intro = 'Tell our workshop what your windows need.';
+    const directions = 'Use the blue gate beside Moss Lane.';
+    for (const [label, text] of [['Contact page heading', title], ['Contact page introduction', intro], ['Contact page visit directions', directions]]) await page.getByLabel(label!, { exact: true }).fill(text!);
+    const frame = page.frameLocator('.brief-preview iframe');
+    await expect.poll(() => frame.locator('h1').innerText()).toBe(title);
+    expect(await frame.locator('.inner-intro').innerText()).toContain(directions);
+    expect(await page.locator('.brief-editor .note').innerText()).toContain('Some page fields still match the sample');
+    await settle(page);
+    await page.reload();
+    await page.getByLabel('Contact page heading', { exact: true }).waitFor();
+    expect(await page.getByLabel('Contact page heading', { exact: true }).inputValue()).toBe(title);
+    await page.locator('.top-nav a[href="#summary"]').click();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the project file', exact: true }).click()]);
+    const text = readFileSync((await download.path())!, 'utf8');
+    expect((JSON.parse(text) as Project).content.contactPage).toEqual({ title, intro, directions });
+    const other = await open({ hash: '#summary' });
+    await other.page.locator('#project-file').setInputFiles({ name: 'inner.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+    await other.page.getByRole('combobox', { name: 'Preview page', exact: true }).selectOption('contact');
+    await expect.poll(() => other.page.frameLocator('.summary-side iframe').locator('h1').innerText()).toBe(title);
+    await page.locator('.top-nav a[href="#brief"]').click();
+    await page.getByRole('button', { name: 'Restore sample content', exact: true }).click();
+    await page.getByRole('button', { name: 'Use the sample', exact: true }).click();
+    await settle(page);
+    expect((await stored(page))?.content.contactPage).toBeUndefined();
+    await page.getByRole('button', { name: 'Undo', exact: true }).first().click();
+    await settle(page);
+    expect((await stored(page))?.content.contactPage).toEqual({ title, intro, directions });
+    await other.context.close();
+    await context.close();
+  });
+
+  it('inner page: Decisions change its form, states, motion and paint', async () => {
+    const { context, page } = await open({ hash: '#focus-style' });
+    await page.getByRole('combobox', { name: 'Preview page', exact: true }).selectOption('contact');
+    for (const step of STEPS.filter((s) => s.stage === 'behavior')) {
+      await page.evaluate((id) => { location.hash = '#' + id; }, step.id);
+      for (const option of step.options) {
+        await page.locator('#option-' + option.id).check();
+        const frame = page.frameLocator('.preview-wrap iframe');
+        await expect.poll(() => frame.locator('body').getAttribute('data-page')).toBe('contact');
+        if (step.id === 'focus-style') await expect.poll(() => frame.locator('.focus-example').evaluate((el) => getComputedStyle(el).outlineStyle)).toBe(option.id === 'outline' ? 'solid' : option.id);
+        if (step.id === 'motion-timing') await expect.poll(() => frame.locator('.behavior-demo').innerText()).toContain(option.id + ':');
+        if (step.id === 'motion') await expect.poll(() => frame.locator('body').getAttribute('data-motion')).toBe(option.patch.motion);
+        if (option.voice) await expect.poll(() => frame.locator('#m-name').locator('..').innerText()).toContain(option.voice.tone === 'formal' ? 'Full name' : 'Your name');
+        if (step.id === 'empty-state') await expect.poll(() => frame.locator('.empty-example h2').innerText()).toBe(option.id === 'example' ? 'What could go here?' : option.id === 'explain' ? 'Why is this list empty?' : 'Nothing here yet');
+        if (step.id === 'error-state') await expect.poll(() => frame.locator('.error-summary').count()).toBe(option.id === 'inline' ? 0 : 1);
+        await page.getByRole('button', { name: new RegExp('^(?:Pick|Keep) “' + option.label) }).click();
+        await page.evaluate((id) => { location.hash = '#' + id; }, step.id);
+      }
+    }
+    await page.evaluate(() => { location.hash = '#radius'; });
+    await page.locator('#option-soft').check();
+    await expect.poll(() => page.frameLocator('.preview-wrap iframe').locator('form').evaluate((el) => getComputedStyle(el).borderRadius)).not.toBe('0px');
+    await context.close();
+  });
+  it('review: editing audience preserves a kept default voice and its reason', async () => {
+    const initial = keep(createProject(), 'voice');
+    initial.decisions['voice']!.reason = 'Short help suits these visitors.';
+    expect(initial.brief).toBeUndefined();
+    const { context, page } = await open({ hash: '#brief', storage: { [LOCAL_KEY]: JSON.stringify(initial) } });
+    await page.getByLabel('Who the page is for', { exact: true }).fill('Local families');
+    await settle(page);
+    expect((await stored(page))?.decisions['voice']).toEqual(initial.decisions['voice']);
+    expect(await page.locator('.brief-editor').innerText()).not.toContain('earlier Step Decision');
+    await context.close();
+  });
+  const picture = (el: Element): string => JSON.stringify({ text: (el as HTMLElement).innerText, outline: el.querySelector('.focus-example') ? getComputedStyle(el.querySelector('.focus-example')!).outline : '', duration: getComputedStyle(el).getPropertyValue('--dur') });
+  for (const step of STEPS.filter((s) => s.stage === 'behavior')) {
+    it(`behavior: picks every ${step.name} Option, including its card picture and saved Summary`, async () => {
+      const old = createProject();
+      for (const key of Object.keys(BEHAVIOR_DEFAULTS) as (keyof typeof BEHAVIOR_DEFAULTS)[]) { delete old.params[key]; delete old.base[key]; }
+      const { context, page } = await open({ hash: `#${step.id}`, storage: { [LOCAL_KEY]: JSON.stringify(old) } });
+      const seen: string[] = [];
+      for (const option of step.options) {
+        await page.evaluate((id) => { location.hash = `#${id}`; }, step.id);
+        await waitForStep(page, step.name);
+        const card = page.locator('label.option', { hasText: option.label });
+        await card.click();
+        const large = page.frameLocator('.large-preview iframe');
+        await large.locator(`body[data-focus="${step.focus}"]`).waitFor();
+        const small = card.frameLocator('iframe');
+        await small.locator(`body[data-focus="${step.focus}"]`).waitFor();
+        const signature = await small.locator('body').evaluate(picture);
+        expect(seen, option.id).not.toContain(signature);
+        seen.push(signature);
+        await expect.poll(() => large.locator('body').evaluate(picture)).toBe(signature);
+        expect(await large.locator('script').count()).toBe(0);
+        await page.locator('.actions.sticky .primary').click();
+        await settle(page);
+        const project = (await stored(page))!;
+        expect(project.decisions[step.id]?.optionId).toBe(option.id);
+        if (option.voice) {
+          expect(project.brief?.voice ?? EMPTY_BRIEF.voice).toEqual(option.voice);
+          expect(project.decisions[step.id]?.values).toEqual({});
+        } else expect(project.params).toMatchObject(option.patch);
+      }
+      await page.evaluate(() => { location.hash = '#summary'; });
+      await page.locator('.decision-list').waitFor();
+      expect(await page.locator(`.decision-list a[href="#${step.id}"]`).innerText()).toContain(step.options.at(-1)!.label);
+      await page.reload();
+      await page.locator('.decision-list').waitFor();
+      expect(await page.locator(`.decision-list a[href="#${step.id}"]`).innerText()).toContain(step.options.at(-1)!.label);
+      await context.close();
+    });
+  }
+
+  it('behavior: Brief voice stays in sync, keeps owner text, and offers Undo after replacing a Decision', async () => {
+    const initial = pick(createProject(), 'voice', 'formal');
+    initial.content.headline = 'Words from the owner';
+    const { context, page } = await open({ hash: '#brief', storage: { [LOCAL_KEY]: envelope(initial) } });
+    expect(await page.getByRole('combobox', { name: 'Voice: formal or friendly', exact: true }).inputValue()).toBe('formal');
+    await page.getByRole('combobox', { name: 'Voice: brief or detailed', exact: true }).selectOption('detailed');
+    await settle(page);
+    expect((await stored(page))?.decisions['voice']).toBeUndefined();
+    expect((await stored(page))?.content.headline).toBe('Words from the owner');
+    expect(await page.locator('.banner').innerText()).toContain('earlier Step Decision');
+    await page.evaluate(() => { location.hash = '#voice'; });
+    await waitForStep(page, 'Voice and tone');
+    expect(await page.locator('.option[data-in-use]').innerText()).toContain('Your design now');
+    expect(await page.frameLocator('.large-preview iframe').locator('#m-phone-hint').innerText()).toContain('you do not need to wait on this page');
+    await page.getByRole('button', { name: 'Undo', exact: true }).first().click();
+    await settle(page);
+    expect((await stored(page))?.brief?.voice).toEqual(initial.brief?.voice);
+    expect((await stored(page))?.decisions['voice']?.optionId).toBe('formal');
+    await page.evaluate(() => { location.hash = '#brief'; });
+    await page.getByRole('button', { name: 'Restore sample content' }).click();
+    await page.getByRole('button', { name: 'Use the sample', exact: true }).click();
+    await settle(page);
+    expect((await stored(page))?.brief).toBeUndefined();
+    expect((await stored(page))?.decisions['voice']).toBeUndefined();
+    await page.locator('.banner').getByRole('button', { name: 'Undo', exact: true }).click();
+    await settle(page);
+    expect((await stored(page))?.brief?.voice).toEqual(initial.brief?.voice);
+    expect((await stored(page))?.decisions['voice']?.optionId).toBe('formal');
+    await context.close();
+  });
+
+  it('behavior: every focus Option passes the kit mark check in light and dark', async () => {
+    for (const theme of ['light', 'dark'] as const) for (const option of STEPS.find((s) => s.id === 'focus-style')!.options) {
+      const project = pick(createProject(), 'focus-style', option.id);
+      project.params.theme = theme;
+      const { context, page } = await open({ hash: '#focus-style', storage: { [LOCAL_KEY]: envelope(project) } });
+      await page.frameLocator('.large-preview iframe').locator('#m-name').waitFor();
+      const handle = await page.locator('.large-preview iframe').elementHandle();
+      const frame = (await handle!.contentFrame())!;
+      const findings = await frame.evaluate<ReturnType<typeof focusIsVisible>>(`(${focusIsVisible.toString()})(document)`);
+      expect(findings.filter((f) => f.status !== 'holds'), `${theme}/${option.id}`).toEqual([]);
+      await context.close();
+    }
+  });
+
+  it('behavior: every timing curve respects reduced motion and No motion', async () => {
+    for (const option of STEPS.find((s) => s.id === 'motion-timing')!.options) {
+      const project = pick(createProject(), 'motion-timing', option.id);
+      const { context, page } = await open({ hash: '#motion-timing', storage: { [LOCAL_KEY]: envelope(project) } });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      const dot = page.frameLocator('.large-preview iframe').locator('.timing-moving');
+      await dot.waitFor();
+      expect(await dot.evaluate((el) => getComputedStyle(el).animationName)).toBe('timing-move');
+      // The dot crosses in the time the sentence above it states (owner's review comment, 2026-11-30).
+      const stated = deriveTokens(effectiveParams(project), project.a11y).css['--dur']!;
+      expect(await page.frameLocator('.large-preview iframe').locator('.behavior-demo p').first().textContent()).toContain(`: ${stated}.`);
+      expect(await dot.evaluate((el) => parseFloat(getComputedStyle(el).animationDuration) * 1000)).toBe(parseFloat(stated));
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      expect(await dot.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+      expect(await dot.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe('none');
+      await context.close();
+      const off = pick(project, 'motion', 'none');
+      const stopped = await open({ hash: '#motion-timing', storage: { [LOCAL_KEY]: envelope(off) } });
+      await stopped.page.emulateMedia({ reducedMotion: 'no-preference' });
+      const still = stopped.page.frameLocator('.large-preview iframe').locator('.timing-moving');
+      await still.waitFor();
+      expect(await still.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+      await stopped.context.close();
+    }
+  });
+});
+
 describe('Studio: its own interface', () => {
   it('has no serious or critical axe finding on any screen, in light and dark', async () => {
     for (const colorScheme of ['light', 'dark'] as const) {
-      for (const hash of ['#directions', '#nav', '#typeface', '#accent', '#motion', '#overlays', '#summary', '#licences']) {
+      for (const hash of ['#brief', '#directions', '#nav', '#typeface', '#accent', '#motion', '#motion-timing', '#focus-style', '#empty-state', '#error-state', '#voice', '#overlays', '#summary', '#licences']) {
         const { context, page } = await open({ hash });
         await page.emulateMedia({ colorScheme });
         await page.waitForSelector('main');
@@ -2631,6 +3115,9 @@ describe('Studio: plain words on every screen (decision D38, finding U2-03)', ()
     };
     await page.waitForSelector('.direction');
     await check('the Directions');
+    await page.evaluate(() => { window.location.hash = '#brief'; });
+    await page.waitForSelector('.brief-editor');
+    await check('the Brief');
     let sourceLists = 0;
     for (const step of STEPS) {
       await page.evaluate((id) => { window.location.hash = `#${id}`; }, step.id);
@@ -2651,4 +3138,180 @@ describe('Studio: plain words on every screen (decision D38, finding U2-03)', ()
     expect(requests).toEqual([]);
     await context.close();
   }, 120000);
+});
+
+describe('in-project Skins', () => {
+  const initial = (): Project => pick(applyDirection(createProject('Color owner'), 'soft-daylight'), 'accent', 'ink-blue');
+  const background = (page: Page): Promise<void> => page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const color = (el: Element): string => getComputedStyle(el).getPropertyValue('--action').trim();
+
+  it('Skin: colors reach both pages and every preview, persist through reload and a file, and leave Decisions alone', async () => {
+    const before = initial();
+    const { context, page } = await open({ hash: '#summary', storage: { [LOCAL_KEY]: envelope(before) } });
+    const control = page.getByLabel('Project Skin', { exact: true });
+    expect(await control.locator('option').evaluateAll((items) => items.map((item) => (item as HTMLOptionElement).value))).toEqual(['', ...skinsOf(DIRECTIONS.find((d) => d.id === before.direction)!).map((skin) => skin.id)]);
+    await control.selectOption('ember');
+    const expected = deriveTokens(effectiveParams(setSkin(before, 'ember')), before.a11y).css['--action']!;
+    await expect.poll(() => page.frameLocator('.summary-side iframe').locator('body').evaluate(color)).toBe(expected);
+    await page.getByRole('combobox', { name: 'Preview page', exact: true }).selectOption('contact');
+    await expect.poll(() => page.frameLocator('.summary-side iframe').locator('body').evaluate(color)).toBe(expected);
+    await settle(page);
+    expect((await stored(page))?.decisions).toEqual(before.decisions);
+    expect((await stored(page))?.params).toEqual(before.params);
+    await page.reload();
+    await expect.poll(() => page.getByLabel('Project Skin', { exact: true }).inputValue()).toBe('ember');
+    await page.evaluate(() => { location.hash = '#radius'; });
+    await page.getByRole('combobox', { name: 'Preview page', exact: true }).selectOption('contact');
+    await expect.poll(() => page.frameLocator('.preview-wrap iframe').locator('body').evaluate(color)).toBe(expected);
+    await expect.poll(() => page.frameLocator('.cards iframe').first().locator('body').evaluate(color)).toBe(expected);
+    await page.evaluate(() => { location.hash = '#overlays'; });
+    await expect.poll(() => page.frameLocator('.preview-wrap iframe').locator('body').evaluate(color)).toBe(expected);
+    await page.evaluate(() => { location.hash = '#brief'; });
+    await expect.poll(() => page.frameLocator('.brief-preview iframe').locator('body').evaluate(color)).toBe(expected);
+    await page.evaluate(() => { location.hash = '#summary'; });
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the project file', exact: true }).click()]);
+    const text = readFileSync((await download.path())!, 'utf8');
+    const second = await open({ hash: '#summary' });
+    await second.page.locator('#project-file').setInputFiles({ name: 'skin.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+    await expect.poll(() => second.page.getByLabel('Project Skin', { exact: true }).inputValue()).toBe('ember');
+    await expect.poll(() => second.page.frameLocator('.summary-side iframe').locator('body').evaluate(color)).toBe(expected);
+    await second.page.getByLabel('Project Skin', { exact: true }).selectOption('');
+    await settle(second.page);
+    expect((await stored(second.page))?.params).toEqual(before.params);
+    expect((await stored(second.page))?.decisions).toEqual(before.decisions);
+    expect((await stored(second.page))?.skinLayer).toBeUndefined();
+    await second.context.close();
+    await context.close();
+  });
+
+  it('Skin: each change is one Undo step and later color choices win for their Step', async () => {
+    const before = initial();
+    const { context, page } = await open({ hash: '#summary', storage: { [LOCAL_KEY]: envelope(before) } });
+    await page.getByLabel('Project Skin', { exact: true }).selectOption('berry');
+    await page.getByLabel('Project Skin', { exact: true }).selectOption('ember');
+    await page.locator('.top').getByRole('button', { name: 'Undo', exact: true }).click();
+    expect(await page.getByLabel('Project Skin', { exact: true }).inputValue()).toBe('berry');
+    await page.locator('.top').getByRole('button', { name: 'Undo', exact: true }).click();
+    await settle(page);
+    expect(await stored(page)).toEqual(before);
+    await page.getByLabel('Project Skin', { exact: true }).selectOption('ember');
+    await page.evaluate(() => { location.hash = '#accent'; });
+    await page.locator('#option-ink-blue').check();
+    await page.locator('.actions.sticky .primary').click();
+    await settle(page);
+    expect((await stored(page))?.skinLayer?.overrides).toContain('accent');
+    expect(effectiveParams((await stored(page))!).accentHue).toBe(before.params.accentHue);
+    await page.evaluate(() => { location.hash = '#summary'; });
+    await page.getByRole('button', { name: 'Apply this Skin again', exact: true }).click();
+    await settle(page);
+    expect((await stored(page))?.skinLayer?.overrides).toEqual([]);
+    await context.close();
+  });
+
+  it('Skin: opening records nothing and pending changes flush on background', async () => {
+    const before = initial();
+    const raw = envelope(before);
+    const { context, page } = await open({ hash: '#summary', storage: { [LOCAL_KEY]: raw }, pageDb: { doc: null, getDelay: 2500 }, dontWaitUntilOpen: true });
+    expect(await page.getByLabel('Project Skin', { exact: true }).count()).toBe(0);
+    await background(page);
+    expect(await rawStored(page, LOCAL_KEY)).toBe(raw);
+    await page.getByLabel('Project Skin', { exact: true }).waitFor();
+    await page.getByLabel('Project Skin', { exact: true }).selectOption('ember');
+    await background(page);
+    await expect.poll(async () => (await stored(page))?.skin).toBe('ember');
+    await context.close();
+  });
+
+  it('Skin: changes save to both stores', async () => {
+    const { context, page } = await open({ hash: '#summary', storage: { [LOCAL_KEY]: envelope(initial()) }, pageDb: { doc: null } });
+    await page.getByLabel('Project Skin', { exact: true }).selectOption('ember');
+    await settle(page);
+    const doc = await page.evaluate(() => (window as unknown as { __pageDb: { doc: { project: string } } }).__pageDb.doc);
+    expect(JSON.parse(doc.project)).toEqual(await stored(page));
+    expect((await stored(page))?.skin).toBe('ember');
+    await context.close();
+  });
+
+  it('Skin: a variation can choose a covered underlying color', async () => {
+    const probe = setSkin(initial(), 'ember');
+    const visible = effectiveParams(probe);
+    const option = closerOptions({ ...probe, params: visible }, 'accent', 0).find((o) => o.values.accentHue !== undefined && o.values.accentHue !== visible.accentHue)!;
+    const project = setSkin(pickValues(initial(), 'accent', option.values), 'ember');
+    const { context, page } = await open({ hash: '#accent', storage: { [LOCAL_KEY]: envelope(project) } });
+    await waitForStep(page, 'Main color');
+    await page.getByRole('button', { name: /^Show small variations/ }).click();
+    await page.locator(`[id="option-${option.id}"]`).check();
+    await page.getByRole('button', { name: /^Pick .* and continue$/ }).click();
+    await settle(page);
+    expect(effectiveParams((await stored(page))!).accentHue).toBe(option.values.accentHue);
+    await context.close();
+  });
+
+  it('Skin: variation controls use the visible second color, not the covered one-color recipe', async () => {
+    const direction = DIRECTIONS.find((d) => d.id === 'midnight-aurora')!;
+    const project = setSkin(pick(applyDirection(initial(), direction), 'color-strategy', 'single-accent'), 'sunset');
+    expect(project.params.colorStrategy).toBe('single-accent');
+    expect(effectiveParams(project).colorStrategy).toBe('duo');
+    const { context, page } = await open({ hash: '#color-strategy', storage: { [LOCAL_KEY]: envelope(project) } });
+    await waitForStep(page, 'Amount of color');
+    await page.getByRole('button', { name: /^Show small variations/ }).click();
+    expect(await page.locator('.option .option-title').first().innerText()).toContain('Starting point');
+    await context.close();
+  });
+
+  it('Skin: failed saves keep the choice and retry', async () => {
+    const { context, page } = await open({ hash: '#summary', storage: { [LOCAL_KEY]: envelope(initial()) } });
+    expect(await fillStorage(page, 0)).toBe(true);
+    await page.getByLabel('Project Skin', { exact: true }).selectOption('ember');
+    await settle(page);
+    expect(await page.locator('.save-state').innerText()).toContain('Cannot save here');
+    expect(await page.getByLabel('Project Skin', { exact: true }).inputValue()).toBe('ember');
+    await page.evaluate(() => window.localStorage.removeItem('test.capacity'));
+    await page.getByRole('button', { name: 'Try to save again' }).click();
+    await expect.poll(async () => (await stored(page))?.skin).toBe('ember');
+    await context.close();
+  });
+
+  it('Skin: another tab stops saving and preserves the unsaved choice in a kept copy', async () => {
+    const { context, page } = await open({ hash: '#summary', storage: { [LOCAL_KEY]: envelope(initial()) } });
+    const other = await context.newPage();
+    await other.goto(`${pageUrl}#summary`);
+    await other.getByLabel('Project Skin', { exact: true }).waitFor();
+    await other.locator('#project-name').fill('Other tab');
+    await settle(other);
+    await page.locator('.banner.hold').waitFor();
+    await page.getByLabel('Project Skin', { exact: true }).selectOption('ember');
+    expect(await page.locator('.save-state').innerText()).toContain('Not saving');
+    await background(page);
+    expect((await stored(page))?.skin).toBeUndefined();
+    expect((await keptCopies(page)).some((copy) => { try { return (JSON.parse(copy.text) as Project).skin === 'ember'; } catch { return false; } })).toBe(true);
+    await context.close();
+  });
+
+  it('Skin: a Direction that does not offer the current Skin says so and unsets it', async () => {
+    const { context, page } = await open({ hash: '#directions', storage: { [LOCAL_KEY]: envelope(setSkin(initial(), 'ember')) } });
+    await page.getByRole('button', { name: 'Start from Ink and Seal', exact: true }).click();
+    await page.getByRole('button', { name: 'Start again', exact: true }).click();
+    await settle(page);
+    expect((await stored(page))?.skin).toBeUndefined();
+    expect((await stored(page))?.skinLayer).toBeUndefined();
+    expect(await page.locator('.banner').innerText()).toContain('does not offer the previous Skin');
+    await context.close();
+  });
+
+  for (const studioLook of ['light', 'dark'] as const) it(`Skin: the active native control has no serious axe finding in ${studioLook}`, async () => {
+    const { context, page } = await open({ hash: '#summary', storage: { [LOCAL_KEY]: envelope(setSkin(initial(), 'ember')) } });
+    await page.emulateMedia({ colorScheme: studioLook });
+    await page.getByLabel('Project Skin', { exact: true }).waitFor();
+    await page.evaluate(axeSource);
+    const violations = await page.evaluate(async () => {
+      const engine = (window as unknown as { axe: { run: (context: unknown) => Promise<{ violations: { impact: string | null }[] }> } }).axe;
+      return (await engine.run({ exclude: ['iframe'] })).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    });
+    expect(violations).toEqual([]);
+    await context.close();
+  });
 });
