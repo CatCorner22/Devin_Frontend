@@ -1,6 +1,6 @@
 # [00] Studio guarantees: living reference
 
-Version 1.5. Owner: the owner of this repository. Scope: this file states each guarantee that the Studio makes about saved work, project files, the preview, colors, Decisions, and its own words, and names the test or decision that backs each one; it does not cover design advice, the Fitter, or the plan.
+Version 1.9. Owner: the owner of this repository. Scope: this file states each guarantee that the Studio makes about saved work, project files, the Prescription, the preview, colors, Decisions, and its own words, and names the test or decision that backs each one; it does not cover design advice, the Fitter, or the plan.
 
 Stale-after: 90
 
@@ -23,6 +23,7 @@ The lines used most often. Each line ends with the ID of the section that suppor
 - A promise to keep a copy never rests on a copy that can go away. §10.12
 - A page that closes with an unsaved change first writes it to an entry of its own. §10.13
 - Opening a file never adds to a Decision, and brings no value the Studio cannot set. §20.05
+- The Brief puts your words in every Mockup; its warnings never stop saving. §10.15
 - A written reason leaves a Decision only with a notice that offers it back. §50.06
 - A tab that is not saving keeps its unsaved work as a copy when it reloads or closes. §10.08
 - A tab never takes another tab's save for its own. §10.09
@@ -36,6 +37,7 @@ The lines used most often. Each line ends with the ID of the section that suppor
 - A color pair that the Studio calls passing passes when a browser draws it. §40.02
 - "Fix for me" says "repaired" only for a pair that now passes. §40.03
 - The Studio never calls its output "WCAG compliant", "ADA compliant", or "accessible". §40.04
+- A Prescription is an eight-file snapshot; our DESIGN.md validator is not independent. §75.01
 - Every Decision stays true to the design. §50.01
 - A card shows exactly the design that picking it gives. §50.04
 - A Skin changes colors only. §50.07
@@ -49,6 +51,7 @@ The lines used most often. Each line ends with the ID of the section that suppor
 ## [02] Contents
 
 <!-- toc:start -->
+- [00 Studio guarantees: living reference](#00-studio-guarantees-living-reference)
 - [01 Attack sheet](#01-attack-sheet)
 - [03 How to read this file](#03-how-to-read-this-file)
 - [10 Saved work](#10-saved-work)
@@ -66,6 +69,7 @@ The lines used most often. Each line ends with the ID of the section that suppor
   - [10.12 A promise to keep a copy never rests on a copy that can go away](#1012-a-promise-to-keep-a-copy-never-rests-on-a-copy-that-can-go-away)
   - [10.13 A page that closes with an unsaved change first writes it to an entry of its own](#1013-a-page-that-closes-with-an-unsaved-change-first-writes-it-to-an-entry-of-its-own)
   - [10.14 A tab that finishes opening while another tab saved does not say "Saved" over a project that storage no longer holds](#1014-a-tab-that-finishes-opening-while-another-tab-saved-does-not-say-saved-over-a-project-that-storage-no-longer-holds)
+  - [10.15 The Brief puts your words in every Mockup; warnings never stop saving](#1015-the-brief-puts-your-words-in-every-mockup-warnings-never-stop-saving)
 - [20 Project files](#20-project-files)
   - [20.01 A saved project loads back exactly as it was saved](#2001-a-saved-project-loads-back-exactly-as-it-was-saved)
   - [20.02 The Studio refuses a file that is not a project, in fixed words](#2002-the-studio-refuses-a-file-that-is-not-a-project-in-fixed-words)
@@ -107,6 +111,8 @@ The lines used most often. Each line ends with the ID of the section that suppor
   - [70.03 Every dependency is pinned to an exact version; a version that the builder adopts is at least 7 days old](#7003-every-dependency-is-pinned-to-an-exact-version-a-version-that-the-builder-adopts-is-at-least-7-days-old)
   - [70.04 Every browser test fails when the page meets an error](#7004-every-browser-test-fails-when-the-page-meets-an-error)
   - [70.05 No source file uses a way to turn text into markup](#7005-no-source-file-uses-a-way-to-turn-text-into-markup)
+- [75 Prescription](#75-prescription)
+  - [75.01 A Prescription is an eight-file snapshot, not a built website](#7501-a-prescription-is-an-eight-file-snapshot-not-a-built-website)
 - [80 Glossary](#80-glossary)
 - [85 Changelog](#85-changelog)
 - [90 Sources](#90-sources)
@@ -267,6 +273,20 @@ The lines used most often. Each line ends with the ID of the section that suppor
 - **Open.** The table names what no test covers: the browser's own "leave this page?" question, a browser that ends a tab without running the page's last code, and any browser other than Chromium.
 - Last verified: 2026-11-14
 
+### [10.15] The Brief puts your words in every Mockup; warnings never stop saving
+
+<!-- index: Brief | own content; words to avoid; see also: saving -->
+
+> **Changed 2026-11-25.** The Brief is the first Stage, before Layout.
+
+- **Rule.** The Brief edits the project's page text and optional notes for the builder. Every Mockup uses that text. Warnings about sample words, known filler, the avoid list, or a missing highlighted phrase never stop saving. The status line alone reports whether saving worked. [S1 at D64; S3]
+- **Elements.** Each page text field accepts up to 600 characters. Builder notes use the same limit. The avoid list allows 30 lines of 40 characters; extra lines and characters on a line are left out as typed. Existing saving failures, stopped saving, and closing-page limits still apply. [S12] Home and contact share the design and contact details. The contact page's optional heading, introduction and visit directions use existing contact words until first edited. The page selector changes the main picture, not a Decision; it stays across screens in this tab and returns to Home on reload. Step-card pictures stay on home. [S1 at D69]
+- **Exceptions.** The fixed helper words of the Template and the Overlay examples are not editable page content. Overlays shows helpers alone, with no page selector; choosing a page on the other screens still works. A home-only section selected on Contact falls back to its top with an explanation. [S1 at D70] A warning cannot determine whether text is true, and the filler list cannot find every generic phrase. No tool has checked whether the owner's claims about the business are true.
+- **Test.** "Brief: words reach every preview and survive reload and a file"; "Brief: warnings never block and the sample has a way back"; the eight Brief saving cases in `saving-table.md`; unit tests in `packages/core/test/project-file.test.ts`. Contact page: "inner page: owner words survive reload and a file"; "inner page: switch pages without changing the project"; `packages/core/test/inner-page.test.ts`. [S2; S3]
+- **Policy.** Restoring the sample asks first, clears the Brief and its voice Decision, leaves other design choices alone, and offers Undo within the existing 100-step, current-page limit.
+- **Open.** Chromium only; no screen reader or real private-page database check. No independent review yet.
+- Last verified: 2026-11-25
+
 ## [20] Project files
 
 ### [20.01] A saved project loads back exactly as it was saved
@@ -404,7 +424,7 @@ The lines used most often. Each line ends with the ID of the section that suppor
 
 <!-- index: contrast check | contrast; passing pair; see also: written color -->
 
-- **Rule.** Every pair that the Studio marks as passing meets its required ratio when measured again from the written colors, and when measured from pixels that the browser drew. [S4; S5]
+- **Rule.** Every pair that the Studio marks as passing meets its required ratio when measured again from the written colors, and when measured from pixels that the browser drew. Fixed floors now precede all reporting profiles without changing the saved setting (D71). [S4; S5; S1 at D71]
 - **Test.** "a pair marked as passing passes when measured again from the emitted colors, across thousands of random combinations (finding T2-01)"; in the browser, "draws every color pair that the Studio calls passing at or above its requirement, measured from pixels in the browser".
 - **Exceptions.** The checks do not cover photographs, text over a glow or glass, or the states of a control; the Studio lists these limits on screen (test: "states what the checks do not cover").
 - **Open.** Measured in Chromium only.
@@ -434,8 +454,8 @@ The lines used most often. Each line ends with the ID of the section that suppor
 
 - **Rule.** The Studio states what it checked and what a person must still check; it never writes "WCAG compliant", "ADA compliant", or "accessible" as a claim about output. [S10 at hard rule 8]
 - **Test.** "writes "WCAG compliant", "ADA compliant", or "accessible" in no source file of the core or of the Studio"; "states what the checks do not cover". [S8; S5]
-- **Open.** The test reads the source files of the core and of the Studio. It does not read the Prescription's exporters that do not exist yet (milestone M5).
-- Last verified: 2026-11-13
+- **Open.** Source checks cover the core exporters too; they do not judge every future rendered build or replace the person-only floors.
+- Last verified: 2026-11-30
 
 ## [50] Decisions and Directions
 
@@ -443,9 +463,9 @@ The lines used most often. Each line ends with the ID of the section that suppor
 
 <!-- index: Decision | record; pick; see also: project file -->
 
-- **Rule.** After any sequence of picks, slider moves, Undo, new Directions, and reloads, each recorded Decision names the Option and the values that the design really has. [S9]
+- **Rule.** After any sequence of picks, slider moves, Undo, new Directions, and reloads, each recorded Decision names the Option and the values that the saved recipe has. A Skin can cover those saved colors without rewriting the Decisions (D72); No Skin reveals them. [S9; S1 at D72]
 - **Test.** "keeps every Decision true to the design through 400 random sequences of actions, and through save and reload".
-- **Policy.** The Prescription is written from the Decisions; a Decision that drifts from the design would prescribe the wrong thing.
+- **Policy.** The Prescription resolves the saved recipe together with its Skin layer; Decisions alone do not describe covered colors. Its bounded Catalog and Skin export matrix checks that combination. A Decision that drifts from the saved recipe would prescribe the wrong thing.
 - Last verified: 2026-11-13
 
 ### [50.02] A Step changes only the values that it owns
@@ -497,12 +517,13 @@ The lines used most often. Each line ends with the ID of the section that suppor
 
 <!-- index: Skin | other colors; color fade; chip; see also: Direction -->
 
-- **Rule.** A Skin gives a Direction other colors, with or without a color fade in the headline; layout, letter styles, shapes, and the lightness of the main color stay as the Direction made them. A Direction offers a Skin only where the Skin's color shows on something large and the Skin's text is true of what is drawn, and only when it causes no clash and no failing color pair that the Direction's own colors pass. A project records the Skin it started in, and the Studio names it wherever it names the start. [S1 at D52; S1 at D54]
-- **Test.** "offers a color fade only where the headline can really end in the Skin’s second color (code review of 2026-11-14)"; "changes colors only: layout, letters, shapes, and how light the main color is stay as the Direction made them"; "offers a Skin only where its color shows and its text is true, without a clash, in harmony, and with no color pair failing that the Direction’s own colors pass"; "says in a Skin’s text which color it gives and nothing about how light or how vivid, because the Direction keeps those". [S8]
+- **Rule.** A Skin gives a Direction other colors, with or without a color fade in the headline; layout, letter styles, shapes, and the selected lightness of the main color stay unchanged. A Direction offers a Skin only where its color shows on something large and its text is true of what is drawn, without a clash. Every offered Skin must meet every measured floor in both themes and all profiles; inherited failures are no longer allowed (D71). Summary can change the Skin: earlier Decisions remain saved underneath it, a later color-Step choice wins for its Step, and No Skin removes the layer (D72). Each change is one Undo step and persists through reload and project files. [S1 at D52; S1 at D54; S1 at D71; S1 at D72]
+- **Test.** Catalog tests require every measured floor in both themes and all profiles. `skin-change.test.ts` checks color-only invariants across every offer, preserved Decisions/reasons, precedence, files and invalid layers. Browser tests beginning "Skin:" check previews, saving, Undo, Direction changes and axe. Tests beginning "Skin floors:" run kit floors and axe on both pages, both themes and both widths for every Skin. [S8; S9; S3]
 - **Test.** "offers a Direction’s skins on its card; a skin changes the picture and the colors a project starts with, and nothing else". [S3]
 - **Exceptions.** Five Directions offer no Skin: they paint their main color on small marks only, or their main color is nearly gray.
-- **Open.** A Skin can be chosen only when a project starts; a later change of colors goes through the color Steps. Whether a Skin's color is easy to see in a card's small picture was judged from the design's values, not measured in pixels.
-- Last verified: 2026-11-14
+- **Exceptions.** Older files have starting-Skin colors already saved in their recipe; No Skin removes the name but does not reconstruct a recipe that was never stored. Fixed contrast floors can adjust derived color lightness without changing the saved lightness choice.
+- **Open.** Independent unit-5 reviews and a person's inspection of small card pictures, fades, outline lettering and atmospheric backgrounds remain open.
+- Last verified: 2026-11-25
 
 ### [50.08] An Overlay changes no value of the design, and a project without Overlays is stored as before
 
@@ -560,7 +581,7 @@ The lines used most often. Each line ends with the ID of the section that suppor
 
 - **Rule.** `packages/core` imports nothing from React, from the apps, or from the plugin. [S11]
 - **Test.** `npm run boundaries` (the rule "core-stays-pure").
-- **Policy.** The Studio and the Fitter share the core; the Fitter does not run in a browser. [S10 at hard rule 4]
+- **Policy.** The Studio and the Fitter's command share the core: the command (`plugin/scripts`) takes the Prescription's validation, its tokens and the list of unset craft rules from the core. The Fitter's measuring code (`plugin/src`) imports the kit only (D92). The Fitter does not run in a browser. [S10 at hard rule 4]
 - Last verified: 2026-11-13
 
 ### [70.02] No look changes by accident
@@ -603,6 +624,31 @@ The lines used most often. Each line ends with the ID of the section that suppor
 - **Open.** A name that is put together from pieces while the page runs escapes the lint rule and the test alike.
 - Last verified: 2026-11-13
 
+## [75] Prescription
+
+### [75.01] A Prescription is an eight-file snapshot, not a built website
+
+<!-- index: Prescription | export; downloads; see also: project file -->
+
+> **Changed 2026-11-30.** M6 implements per-file export. The milestone gate remains open.
+
+- **Rule.** Export Prescription prepares the eight D84 files from committed Decisions, effective Skin/Overlays, exact tokens, craft and all floors, without changing the project. Downloads keep that snapshot until the owner exports again. [S1 at D84; S13; S14]
+- **Elements.** Owner strings remain reversibly escaped data, never headings, paths or format instructions. Static Home and Contact references embed local licensed fonts. A handed-over download is not proof that bytes reached disk. [S13; S14]
+- **Test.** Snapshot and bounded Catalog/legacy/Skin/adversarial tests; corrupt validator fixtures; exact browser downloads; stale-snapshot/retry/empty-field checks; offline fonts, no scripts/outbound requests and axe on both references. [S13; S14; S15]
+- **Policy.** This receipt separates implementation checks from human judgments:
+
+| Receipt row | Kind and limit | Evidence |
+|---|---|---|
+| Eight deterministic files, owner-data fencing, exact CSS map, complete floor set | Checked by our tests and cross-file validator, not an independent review | Export snapshots and bounded matrix [S13] |
+| DTCG subset | Independently parsed/validated by Terrazzo 2.10.0 with recommended rules; nonrepresentable CSS recipes remain extensions | Valid/corrupt fixtures [S15] |
+| DESIGN.md | **Our Zod 4 validator, not independent.** Checks our JSON-as-YAML front-matter profile, required sections/order and references into tokens.json against the pinned package-0.4.0 alpha spec; not arbitrary YAML or prose quality | D85; valid/corrupt fixtures and pinned spec hash/license [S1 at D85; S15] |
+| shadcn theme | Ajv 8.20.0 against the pinned official schema checks shape; our core checks mapped roles, not an installed shadcn build | Schema hash and valid/corrupt fixtures [S13; S15] |
+| Offline Home and Contact | Browser checks loaded fonts, script absence, zero outbound requests, reference navigation and serious/critical axe findings for the tested fixture; not every possible rendered design | Browser export tests [S14] |
+| Meaning, behavior and person-only floors | Still needs a person. No model or token check establishes a finished build's behavior | Prescription acceptance criteria; milestone gate open [S13] |
+
+- **Open.** M6's three independent gate reviews, manual visual inspection of the new Summary surface, owner-only checks and rendered-build checks remain open. The exporter does not run Terrazzo, Ajv or our development DESIGN.md validator in the Studio; those run in `npm run check`.
+- Last verified: 2026-11-30
+
 ## [80] Glossary
 
 - **Decision** (UF: record, pick): the recorded result of a Step: the picked Option, the rejected Options, and the reason. §50.01
@@ -619,6 +665,11 @@ The lines used most often. Each line ends with the ID of the section that suppor
 
 ## [85] Changelog
 
+- 2026-11-30 v1.9: added §75.01 and the M6 receipt, explicitly marking our DESIGN.md validator as not independent (D85); corrected the obsolete exporter limits in §40.04 and §50.01. M6 remains open for gate reviews.
+
+- 2026-11-25 v1.8: D71 replaces inherited contrast allowances with fixed floors; D72 adds in-project Skin precedence, saving and Undo (§40.02, §50.01, §50.07).
+
+- 2026-11-25 v1.6: added §10.15 for M5 unit 1, the Brief (D64), including warning-only feedback and restoring the sample.
 - 2026-11-14 v1.5: after the reviews of 2026-11-14 (decision D54): §20.06 covers look-alike marks and invisible direction signs; §20.07 says which original is kept; §50.07 states the rule for offering a Skin; §70.03 states its exception. 49 guarantees.
 - 2026-11-14 v1.4: after the saving table, Skins, Overlays, and research rules (decisions D52, D53): added §10.14, §20.07, §30.06, §50.07, §50.08, §60.03, §60.04; §60.01 names the test under its new name. 49 guarantees.
 - 2026-11-14 v1.3: after round 3 of campaign 4: added §10.12, §10.13, §20.05, §20.06, §50.06. 42 guarantees.
@@ -639,28 +690,34 @@ The lines used most often. Each line ends with the ID of the section that suppor
 - [S10] The owner and the builder, *Standing rules for every session in this repository*, file `CLAUDE.md` (2026-11-13). Accessed 2026-11-13. Grade: A. A pinpoint names a hard rule.
 - [S11] The builder, *Boundary rules*, file `.dependency-cruiser.cjs` (2026-11-13). Accessed 2026-11-13. Grade: A.
 - [S12] The builder, *The saving table: what the Studio does with your work, in every situation*, file `docs/reference/saving-table.md` (2026-11-14). Accessed 2026-11-14. Grade: A.
+- [S13] The builder, *Pure Prescription exporter and fixture matrix*, files `packages/core/src/exporters/`, `packages/core/test/exporters.test.ts` and `packages/core/test/export-matrix.test.ts` (2026-11-30). Accessed 2026-11-30. Grade: A. Implementation evidence, not independent review.
+- [S14] The builder, *Summary delivery and browser export checks*, files `apps/studio/src/ExportPrescription.tsx` and `apps/studio/e2e/export-prescription.e2e.ts` (2026-11-30). Accessed 2026-11-30. Grade: A.
+- [S15] The builder, *Development export validators and pinned specifications*, file `scripts/validate-exports.mjs` and provenance files `docs/reference/design-md-spec-source.md` and `docs/reference/shadcn-schema-source.md` (2026-11-30). Accessed 2026-11-30. Grade: A. Our DESIGN.md validator is not independent.
 
 ## [91] Cite index
 
 <!-- authorities:start -->
-- [S1] The builder and the owner, *DECISIONS.md*, repository `catcorner22/frontend`, file `DECISIONS.md` (2026-11-13) — §10.02, §10.03, §10.05, §10.07, §10.08, §10.09, §10.12, §10.13, §20.05, §20.06, §20.07, §30.06, §40.01, §50.05, §50.06, §50.07, §50.08, §60.01, §60.03, §60.04, §70.02, §70.03
-- [S2] The builder, *Unit tests of the project file*, file `packages/core/test/project-file.test.ts` (2026-11-13) — §20.01, §20.02, §20.03, §20.04, §20.05, §20.07, §50.08
-- [S3] The builder, *Browser tests of the Studio*, file `apps/studio/e2e/studio.e2e.ts` (2026-11-13) — §10.01, §10.02, §10.03, §10.04, §10.05, §10.06, §10.07, §10.08, §10.09, §10.10, §10.11, §10.12, §10.13, §10.14, §20.02, §20.03, §20.05, §20.06, §20.07, §30.02, §30.03, §30.04, §50.06, §50.07, §50.08, §60.01, §60.04, §70.04
-- [S4] The builder, *Browser tests of the Mockup and of drawn colors*, file `apps/studio/e2e/visual.e2e.ts`… — §30.05, §40.02, §70.02
-- [S5] The builder, *Unit tests of the color values and contrast checks*, file `packages/core/test/tokens.test.ts`… — §40.01, §40.02, §40.03, §40.05, §40.04
-- [S7] The builder, *Unit tests of the Mockup*, file `packages/core/test/mockup.test.ts` (2026-11-13) — §30.01, §30.02, §30.03, §30.06
-- [S8] The builder, *Unit tests of the Catalog*, file `packages/core/test/catalog.test.ts` (2026-11-13) — §40.04, §50.02, §50.03, §50.07, §60.01, §60.02, §60.03, §60.04, §70.05
-- [S9] The builder, *Unit tests of the engine*, file `packages/core/test/engine.test.ts` (2026-11-13) — §20.01, §50.01, §50.02, §50.03, §50.04, §50.05, §50.06
-- [S10] The owner and the builder, *Standing rules for every session in this repository*, file `CLAUDE.md`… — §30.01, §30.04, §30.06, §40.04, §60.02, §60.03, §70.01, §70.03, §70.05
-- [S11] The builder, *Boundary rules*, file `.dependency-cruiser.cjs` (2026-11-13) — §70.01
-- [S12] The builder, *The saving table: what the Studio does with your work, in every situation*, file… — §10.14
+- [S1] The builder and the owner, *DECISIONS.md*, repository `catcorner22/frontend`, file `DECISI → §10.02, 10.03, 10.05, 10.07, 10.08, 10.09, 10.12, 10.13, 10.15, 20.05, 20.06, 20.07, 30.06, 40.01, 50.05, 50.06, 50.07, 50.08, 60.01, 60.04, 70.02, 70.03, 75.01
+- [S2] The builder, *Unit tests of the project file*, file `packages/core/test/project-file.test. → §20.01, 20.02, 20.03, 20.04, 20.05, 20.07, 50.08
+- [S3] The builder, *Browser tests of the Studio*, file `apps/studio/e2e/studio.e2e.ts` (2026-11- → §10.01, 10.02, 10.03, 10.04, 10.05, 10.06, 10.07, 10.08, 10.09, 10.10, 10.11, 10.12, 10.13, 10.14, 20.05, 20.06, 20.07, 30.04, 50.06, 50.07, 50.08, 60.04, 70.04
+- [S4] The builder, *Browser tests of the Mockup and of drawn colors*, file `apps/studio/e2e/visu → §30.05, 70.02
+- [S5] The builder, *Unit tests of the color values and contrast checks*, file `packages/core/tes → §40.01, 40.03, 40.05
+- [S7] The builder, *Unit tests of the Mockup*, file `packages/core/test/mockup.test.ts` (2026-11 → §30.01, 30.02, 30.06
+- [S8] The builder, *Unit tests of the Catalog*, file `packages/core/test/catalog.test.ts` (2026- → §50.02, 60.02, 60.03, 60.04, 70.05
+- [S9] The builder, *Unit tests of the engine*, file `packages/core/test/engine.test.ts` (2026-11 → §50.02, 50.04, 50.05, 50.06
+- [S10] The owner and the builder, *Standing rules for every session in this repository*, file `CL → §30.01, 30.04, 40.04, 60.02, 60.03, 70.01, 70.03, 70.05
+- [S11] The builder, *Boundary rules*, file `.dependency-cruiser.cjs` (2026-11-13) → §70.01
+- [S12] The builder, *The saving table: what the Studio does with your work, in every situation*,  → §10.14, 10.15
+- [S13] The builder, *Pure Prescription exporter and fixture matrix*, files `packages/core/src/exp → §75.01
+- [S14] The builder, *Summary delivery and browser export checks*, files `apps/studio/src/ExportPr → §75.01
+- [S15] The builder, *Development export validators and pinned specifications*, file `scripts/vali → §75.01
 <!-- authorities:end -->
 
 ## [92] Index
 
 <!-- index:start -->
-**A**
 
+**A**
 - accessible — *see* compliance claim
 - ADA — *see* compliance claim
 - another window — *see* two tabs
@@ -668,88 +725,80 @@ The lines used most often. Each line ends with the ID of the section that suppor
 - autosave — *see* saving
 
 **B**
-
 - backup — *see* kept copy
 - baseline — *see* stored picture
 - boundary — *see* core
+- **Brief** — §10.15 · *see also* saving
 
 **C**
-
-- **card** — §50.04; *see also* Decision
-- **changed Decision** — §20.04; *see also* project file
+- **card** — §50.04 · *see also* Decision
+- **changed Decision** — §20.04 · *see also* project file
 - chip — *see* Skin
 - closing a tab — *see* unsaved work
-- **closing in the same instant** — §10.13; *see also* two tabs
+- **closing in the same instant** — §10.13 · *see also* two tabs
 - color fade — *see* Skin
 - **compliance claim** — §40.04
 - console error — *see* page error
 - content policy — *see* locked frame
 - contrast — *see* contrast check
-- **contrast check** — §40.02; *see also* written color
+- **contrast check** — §40.02 · *see also* written color
 - copy — *see* kept copy
 - **core** — §70.01
 - corrected file — *see* changed Decision
 - corrupt — *see* unreadable project
 
 **D**
-
 - damaged project — *see* unreadable project
-- **Decision** — §50.01; *see also* project file
+- **Decision** — §50.01 · *see also* project file
 - **dependency** — §70.03
 - **Direction** — §50.03
 - does not hold — *see* research rule
 - download — *see* project file
-- **drawn color** — §40.05; *see also* contrast check
+- downloads — *see* Prescription
+- **drawn color** — §40.05 · *see also* contrast check
 
 **E**
-
 - enforce — *see* Fix for me
 - error message — *see* refused file
 - evidence — *see* source
-- **evidence grade** — §60.03; *see also* source
+- **evidence grade** — §60.03 · *see also* source
 - exact digits — *see* written color
+- export — *see* Prescription
 
 **F**
-
 - file name — *see* quotation marks
-- **Fix for me** — §40.03; *see also* contrast check
-- **following value** — §50.05; *see also* Decision
+- **Fix for me** — §40.03 · *see also* contrast check
+- **following value** — §50.05 · *see also* Decision
 - forged sentence — *see* quotation marks
 
 **G**
-
 - generated Direction — *see* Direction
 - gloss button — *see* drawn color
 - gradient — *see* drawn color
 
 **H**
-
 - hand-edited file — *see* changed Decision
 - heading size — *see* phone width
 - hex — *see* written color
 - hold — *see* standing notice
 - holds — *see* research rule
-- **hostile text** — §30.02; *see also* Mockup
+- **hostile text** — §30.02 · *see also* Mockup
 
 **I**
-
 - iframe — *see* locked frame
 - injection — *see* hostile text
 - innerHTML — *see* text as text
 
 **J**
-
 - jargon — *see* plain words
 - json file — *see* project file
 
 **K**
-
-- **kept copy** — §10.02, §10.03; *see also* saving
+- **kept copy** — §10.02, §10.03 · *see also* saving
 
 **L**
-
-- **lasting copy** — §10.12; *see also* kept copy
-- **late copy** — §10.11; *see also* kept copy
+- **lasting copy** — §10.12 · *see also* kept copy
+- **late copy** — §10.11 · *see also* kept copy
 - later version — *see* unknown Overlay
 - leaving copy — *see* closing in the same instant
 - leaving the page — *see* unsaved work
@@ -759,14 +808,12 @@ The lines used most often. Each line ends with the ID of the section that suppor
 - **locked frame** — §30.03
 
 **M**
-
 - markup — *see* hostile text
 - measured — *see* evidence grade
 - measured style — *see* stored picture
-- **Mockup** — §30.01; *see also* locked frame
+- **Mockup** — §30.01 · *see also* locked frame
 
 **N**
-
 - narrow screen — *see* phone width
 - network — *see* outside request
 - new pick — *see* reason
@@ -776,12 +823,11 @@ The lines used most often. Each line ends with the ID of the section that suppor
 - notice — *see* Overlay picture
 
 **O**
-
-- **old project** — §20.03; *see also* project file
+- **old project** — §20.03 · *see also* project file
 - one variable — *see* Step
 - open a file — *see* project file
-- **opening** — §10.10; *see also* saving
-- **opening while another tab saves** — §10.14; *see also* two tabs
+- **opening** — §10.10 · *see also* saving
+- **opening while another tab saves** — §10.14 · *see also* two tabs
 - opposite colors — *see* following value
 - Option — *see* Step
 - other colors — *see* Skin
@@ -789,20 +835,21 @@ The lines used most often. Each line ends with the ID of the section that suppor
 - **outside request** — §30.04
 - overflow — *see* phone width
 - **Overlay** — §50.08
-- **Overlay picture** — §30.06; *see also* Mockup
+- **Overlay picture** — §30.06 · *see also* Mockup
+- own content — *see* Brief
 
 **P**
-
 - package — *see* dependency
 - packages/core — *see* core
 - page database — *see* late copy
-- **page error** — §70.04; *see also* stored picture
+- **page error** — §70.04 · *see also* stored picture
 - passing pair — *see* contrast check
-- **phone width** — §30.05; *see also* Mockup
+- **phone width** — §30.05 · *see also* Mockup
 - pick — *see* Decision
 - pinned version — *see* dependency
 - placeholder project — *see* opening
 - **plain words** — §60.01
+- **Prescription** — §75.01 · *see also* project file
 - preview — *see* Mockup
 - preview of an Option — *see* card
 - **project file** — §20.01
@@ -811,18 +858,16 @@ The lines used most often. Each line ends with the ID of the section that suppor
 - put back — *see* reason
 
 **Q**
-
 - question — *see* Overlay picture
 - **quotation marks** — §20.06
 
 **R**
-
 - race — *see* closing in the same instant
 - reading size — *see* research rule
-- **reason** — §50.06; *see also* Decision
+- **reason** — §50.06 · *see also* Decision
 - record — *see* Decision
-- **refused file** — §20.02; *see also* project file
-- **rejected Options** — §20.05; *see also* Decision
+- **refused file** — §20.02 · *see also* project file
+- **rejected Options** — §20.05 · *see also* Decision
 - remote font — *see* outside request
 - repaired — *see* Fix for me
 - **replace action** — §10.05
@@ -831,11 +876,10 @@ The lines used most often. Each line ends with the ID of the section that suppor
 - running copy — *see* unsaved work
 
 **S**
-
 - same millisecond — *see* save mark
 - same text — *see* lasting copy
 - sandbox — *see* locked frame
-- **save mark** — §10.09; *see also* two tabs
+- **save mark** — §10.09 · *see also* two tabs
 - saved — *see* saving
 - **saving** — §10.01
 - saving table — *see* opening while another tab saves
@@ -844,14 +888,14 @@ The lines used most often. Each line ends with the ID of the section that suppor
 - search summary — *see* evidence grade
 - second color — *see* following value
 - second tab — *see* two tabs
-- **Skin** — §50.07; *see also* Direction
+- **Skin** — §50.07 · *see also* Direction
 - slider end — *see* rejected Options
 - slow opening — *see* opening while another tab saves
 - slow page database — *see* opening
 - small helper — *see* Overlay
 - small variation — *see* card
 - **source** — §60.02
-- **standing notice** — §10.07; *see also* saving
+- **standing notice** — §10.07 · *see also* saving
 - start again — *see* replace action
 - starting look — *see* Direction
 - **Step** — §50.02
@@ -863,35 +907,32 @@ The lines used most often. Each line ends with the ID of the section that suppor
 - switch — *see* Overlay
 
 **T**
-
 - target size — *see* research rule
-- **text as text** — §70.05; *see also* hostile text
+- **text as text** — §70.05 · *see also* hostile text
 - tooltip — *see* Overlay
 - tracking — *see* outside request
 - trade word — *see* plain words
-- **two tabs** — §10.06; *see also* saving
+- **two tabs** — §10.06 · *see also* saving
 - two windows — *see* closing in the same instant
 
 **U**
-
 - uncaught error — *see* page error
 - undo — *see* replace action
-- **unknown Overlay** — §20.07; *see also* Overlay
-- **unreadable project** — §10.04; *see also* kept copy
-- **unsaved work** — §10.08; *see also* kept copy
+- **unknown Overlay** — §20.07 · *see also* Overlay
+- **unreadable project** — §10.04 · *see also* kept copy
+- **unsaved work** — §10.08 · *see also* kept copy
 - upgrade — *see* old project
 
 **V**
-
 - value beyond a slider — *see* rejected Options
 - version 1 — *see* old project
 - visual test — *see* stored picture
 
 **W**
-
 - WCAG — *see* compliance claim
 - where guidance comes from — *see* source
 - why this choice — *see* reason
+- words to avoid — *see* Brief
 - **written color** — §40.01
 - wrong file — *see* refused file
 <!-- index:end -->
@@ -899,7 +940,6 @@ The lines used most often. Each line ends with the ID of the section that suppor
 ## [99] Health
 
 <!-- health:start -->
-_66 sections, 11 sources, 48 index terms. Cadence: 90 days. Generated content last changed 2026-11-14._
-
+_Refreshed 2026-11-30: 69 sections, 14 sources, 50 index terms._
 - No findings.
 <!-- health:end -->

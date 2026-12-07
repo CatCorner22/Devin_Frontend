@@ -13,7 +13,7 @@ export interface TokenIssue {
   required: number;
   /**
    * `warning`: the pair is below the requirement and was left as picked.
-   * `repaired`: the Enforce profile changed a color, and the pair was measured again and now meets the requirement.
+   * `repaired`: a fixed floor or the Enforce profile changed a color; a new measurement meets the requirement.
    */
   outcome: 'warning' | 'repaired';
   /** The ratio after the repair, measured again. Present only when the outcome is `repaired`. */
@@ -42,6 +42,8 @@ export interface DerivedTokens {
   /** The colors of the measured pairs, as hexadecimal digits: the same digits that the stylesheet carries. */
   hex: Record<string, string>;
   issues: TokenIssue[];
+  /** Non-overridable contrast-floor repairs, independent of the chosen reporting profile. */
+  floorRepairs: TokenIssue[];
   /** Every checked pair with its final measured ratio, in every contrast profile. */
   pairs: MeasuredPair[];
 }
@@ -145,7 +147,7 @@ function basePalette(p: DesignParams): Palette {
 
   // Decision D24: the accent, used as text (links, small labels) or as the focus ring, keeps its hue but stands
   // at least 3:1 from every surface it is drawn on, in every contrast profile. The picked accent, as used for fills, never changes.
-  const surfaces = [bg, cardBg, ...(p.nav === 'side-rail' ? [surface2] : [])];
+  const surfaces = [bg, cardBg, ...(p.focusStyle !== undefined ? [surface, surface2] : p.nav === 'side-rail' ? [surface2] : [])];
   const accentText = ensureContrastAll(accent, [bg, cardBg], 3 * MARGIN);
   const focus = ensureContrastAll(p.colorStrategy === 'duo' ? accent2 : accent, surfaces, 3 * MARGIN);
   // On a painted first screen the accent cannot ring itself; the ring takes the ink of that screen.
@@ -295,6 +297,54 @@ function applyProfile(p: DesignParams, pal: Palette, profile: A11yProfile): Toke
   return issues;
 }
 
+function applyFloors(p: DesignParams, pal: Palette): TokenIssue[] {
+  const specs = PAIRS.filter((s) => !s.applies || s.applies(p, pal));
+  const before = new Map(specs.map((s) => [s.id, measure(pal, s)]));
+  const markerBefore = measureMarker(pal);
+  for (let pass = 0; pass < 4; pass++) {
+    for (const spec of specs) {
+      if (measure(pal, spec) >= spec.required) continue;
+      const key = spec.move === 'fg' ? spec.fg : spec.bg;
+      const original = pal[key];
+      const related = specs.filter((s) => s.fg === key || s.bg === key);
+      const holds = (l: number): boolean => {
+        pal[key] = { ...original, l };
+        return related.every((s) => measure(pal, s) >= s.required * MARGIN);
+      };
+      let closest: Oklch | undefined;
+      for (const end of [0, 1]) {
+        if (!holds(end)) continue;
+        let fail = original.l;
+        let good = end;
+        for (let i = 0; i < 24; i++) {
+          const middle = (fail + good) / 2;
+          if (holds(middle)) good = middle;
+          else fail = middle;
+        }
+        if (!closest || Math.abs(good - original.l) < Math.abs(closest.l - original.l)) closest = { ...original, l: good };
+      }
+      pal[key] = closest ?? original;
+    }
+    if (filledButton(p)) { pal.action = pal.btnFill; pal.onAction = pal.btnLabel; }
+  }
+  const repairs: TokenIssue[] = specs.filter((s) => before.get(s.id)! < s.required).map((s) => {
+    const after = measure(pal, s);
+    return { id: s.id, pair: s.pair, ratio: figure(before.get(s.id)!), required: s.required, outcome: after >= s.required ? 'repaired' : 'warning', ...(after >= s.required ? { after: figure(after) } : {}) };
+  });
+  if (markerApplies(p) && measureMarker(pal) < MARKER_PAIR.required) {
+    let good = 0;
+    let fail = pal.markerAlpha;
+    for (let i = 0; i < 24; i++) {
+      pal.markerAlpha = (good + fail) / 2;
+      if (measureMarker(pal) >= MARKER_PAIR.required * MARGIN) good = pal.markerAlpha;
+      else fail = pal.markerAlpha;
+    }
+    pal.markerAlpha = good;
+    repairs.push({ ...MARKER_PAIR, ratio: figure(markerBefore), outcome: 'repaired', after: figure(measureMarker(pal)) });
+  }
+  return repairs;
+}
+
 /** Measure every applicable pair from the final palette. */
 function measurePairs(p: DesignParams, pal: Palette): MeasuredPair[] {
   const out: MeasuredPair[] = PAIRS.filter((s) => !s.applies || s.applies(p, pal)).map((s) => {
@@ -361,7 +411,7 @@ function elevationTokens(p: DesignParams, pal: Palette): Record<string, string> 
         '--page-atmo': `radial-gradient(ellipse 50% 42% at 12% 22%, ${toCssAlpha(pal.accent, dark ? 0.3 : 0.2)}, transparent 70%), radial-gradient(ellipse 46% 40% at 88% 68%, ${toCssAlpha(p.colorStrategy === 'duo' ? pal.accent2 : shiftH(pal.accent, 48), dark ? 0.26 : 0.17)}, transparent 70%)`,
       };
     default:
-      return { ...base, '--card-bg': toCss(pal.surface), '--card-border': hairline, '--card-border-w': `${p.borderWeight}px`, '--card-shadow': 'none', '--control-shadow': 'none' };
+      return { ...base, '--card-bg': toCss(pal.surface), '--card-border': hairline, '--card-border-w': `${round(p.borderWeight, 4)}px`, '--card-shadow': 'none', '--control-shadow': 'none' };
   }
 }
 
@@ -476,23 +526,28 @@ function atmosphereTokens(p: DesignParams, pal: Palette): Record<string, string>
   return out;
 }
 
-function displayTokens(p: DesignParams, pal: Palette, profile: A11yProfile): Record<string, string> {
+function displayTokens(p: DesignParams, pal: Palette): Record<string, string> {
   const ground = pal.heroBg;
   if (p.displayTreatment === 'ink-gradient') {
     // A quiet sheen: full ink at the top, fading slightly toward the bottom.
     let fade = 0.56;
-    // Large text needs 3:1. Under "Fix for me" the faded end is strengthened until it holds that against the first screen (finding T2-03).
-    if (profile === 'enforce') while (fade < 1 && contrastOverEmitted(pal.heroText, fade, ground) < 3 * MARGIN) fade = round(fade + 0.04, 2);
+    if (contrastOverEmitted(pal.heroText, fade, ground) < 3 * MARGIN) {
+      let fail = fade;
+      let good = 1;
+      for (let i = 0; i < 24; i++) {
+        const middle = (fail + good) / 2;
+        if (contrastOverEmitted(pal.heroText, middle, ground) >= 3 * MARGIN) good = middle;
+        else fail = middle;
+      }
+      fade = Math.ceil(good * 1000) / 1000;
+    }
     return { '--display-fill': `linear-gradient(to bottom, ${toCss(pal.heroText)} 28%, ${toCssAlpha(pal.heroText, Math.min(1, fade))} 112%)` };
   }
   if (p.displayTreatment === 'accent-gradient') {
     let from = pal.heroPainted ? pal.heroText : pal.accentText;
     let to = pal.heroPainted ? shiftL(pal.heroText, pal.heroText.l > 0.5 ? -0.16 : 0.2) : p.colorStrategy === 'duo' ? pal.accent2 : shiftH(pal.accentText, 52);
-    if (profile === 'enforce') {
-      // Large text needs 3:1.
-      from = ensureContrast(from, ground, 3 * MARGIN);
-      to = ensureContrast(to, ground, 3 * MARGIN);
-    }
+    from = ensureContrast(from, ground, 3 * MARGIN);
+    to = ensureContrast(to, ground, 3 * MARGIN);
     // The ends are written as exact digits. The blend between them runs in the OKLab color space, where the middle keeps a
     // lightness between its two ends; a blend in plain red-green-blue can dip darker in the middle (finding T3-15).
     return { '--display-fill': `linear-gradient(96deg in oklab, ${toCss(from)} 4%, ${toCss(to)} 96%)` };
@@ -502,12 +557,13 @@ function displayTokens(p: DesignParams, pal: Palette, profile: A11yProfile): Rec
 
 function motionTokens(p: DesignParams): Record<string, string> {
   const off = p.motion === 'none';
+  const timing = p.motionTiming ?? 'settle';
+  const pace = timing === 'steady' ? ['100ms', '160ms', '320ms', 'linear'] : timing === 'gentle' ? ['180ms', '280ms', '560ms', 'cubic-bezier(0.45, 0, 0.55, 1)'] : ['120ms', '200ms', '480ms', 'cubic-bezier(0.23, 1, 0.32, 1)'];
   return {
-    '--dur-fast': off ? '0ms' : '120ms',
-    '--dur': off ? '0ms' : '200ms',
-    '--dur-slow': off ? '0ms' : '480ms',
-    // Things that enter or respond use a strong ease-out: quick to start, gentle to settle.
-    '--ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
+    '--dur-fast': off ? '0ms' : pace[0]!,
+    '--dur': off ? '0ms' : pace[1]!,
+    '--dur-slow': off ? '0ms' : pace[2]!,
+    '--ease-out': pace[3]!,
     '--ease-in-out': 'cubic-bezier(0.77, 0, 0.175, 1)',
     '--press-scale': off ? '1' : '0.97',
     '--hover-lift': p.motion === 'expressive' ? '-3px' : '0px',
@@ -577,13 +633,14 @@ function shapeTokens(p: DesignParams): Record<string, string> {
   // called it "fully round" (code review of 2026-11-13, finding "engine 4").
   const pill = p.radius > RADIUS_SLIDER_TOP;
   return {
-    '--radius-control': pill ? '999px' : `${p.radius}px`,
+    '--radius-control': pill ? '999px' : `${round(p.radius, 4)}px`,
     // Outer boxes round a little more than the controls inside them, so nested corners look parallel.
     '--radius-surface': pill ? '28px' : `${Math.round(p.radius * 1.5)}px`,
     '--radius-small': pill ? '999px' : `${Math.round(p.radius * 0.5)}px`,
-    '--border-w': `${p.borderWeight}px`,
+    '--border-w': `${round(p.borderWeight, 4)}px`,
     '--control-border-w': `${Math.max(p.borderWeight, 1)}px`,
-    '--focus-w': '3px',
+    '--focus-w': p.focusStyle === 'double' ? '6px' : p.focusStyle === 'dashed' ? '4px' : '3px',
+    '--focus-style': p.focusStyle === 'dashed' ? 'dashed' : p.focusStyle === 'double' ? 'double' : 'solid',
     '--target-min': '2.75rem',
   };
 }
@@ -591,6 +648,7 @@ function shapeTokens(p: DesignParams): Record<string, string> {
 /** Derive every token from the design parameters, under the chosen contrast profile. */
 export function deriveTokens(p: DesignParams, profile: A11yProfile): DerivedTokens {
   const pal = basePalette(p);
+  const floorRepairs = applyFloors(p, pal);
   const issues = applyProfile(p, pal, profile);
   const css: Record<string, string> = {};
   const hex: Record<string, string> = {};
@@ -610,8 +668,8 @@ export function deriveTokens(p: DesignParams, profile: A11yProfile): DerivedToke
   css['--media-b'] = toCss(pal.surface2);
   css['--inset-highlight'] = p.theme === 'dark' ? toCssAlpha(WHITE, 0.07) : toCssAlpha(WHITE, 0.8);
   css['--recess'] = p.theme === 'dark' ? toCssAlpha(BLACK, 0.35) : toCssAlpha(BLACK, 0.045);
-  Object.assign(css, elevationTokens(p, pal), buttonTokens(p, pal), atmosphereTokens(p, pal), displayTokens(p, pal, profile), motionTokens(p), typeTokens(p), spaceTokens(p), shapeTokens(p));
-  return { css, hex, issues, pairs: measurePairs(p, pal) };
+  Object.assign(css, elevationTokens(p, pal), buttonTokens(p, pal), atmosphereTokens(p, pal), displayTokens(p, pal), motionTokens(p), typeTokens(p), spaceTokens(p), shapeTokens(p));
+  return { css, hex, issues, floorRepairs, pairs: measurePairs(p, pal) };
 }
 
 /** A token value is written into a stylesheet, so it must not be able to close the rule or the style block. */
