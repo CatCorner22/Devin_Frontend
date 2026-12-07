@@ -185,3 +185,12 @@ The owner said "continue" after M7 was merged. `PLAN.md` gives M8 as the owner's
 - **No project content was invented.** The project, its words, and the judgment of the result are the owner's. The exit test of M8 cannot pass until the owner has run a real project.
 - **The Studio's permanent home** is the owner's choice (`PLAN.md`); it is not chosen here.
 
+
+## D98 — The customization map is research, not Catalog (2026-12-07)
+
+The owner asked on 2026-12-07 for "more ways to customize each page", researched, with "another option-and-consequence map".
+
+- **What was made.** `docs/reference/customization-map.md`, a living reference. It lists what the Studio lets the owner customize today (28 Steps, 6 Overlays), the eleven places where one choice already changes another, and 41 numbered candidates (C-01 to C-41) with their Options, consequences, and sources, and two diagrams.
+- **Nothing was added to the Catalog.** Hard rule 5 requires a Catalog record for each new Step or Option, hard rule 2 requires the owner's approval for wider scope, and hard rule 1 keeps work on M8. The owner picks which candidates to build, and when.
+- **Limits.** Outside sources were read by passage on one day, most from one publisher; no claim was tested; the research skill's stopping rule was not met (section 78.03 of the file lists what was not searched). The ranking in section 78.02 is the builder's judgment.
+- **You can reverse this** by saying which candidates to build now; that would pause M8.
