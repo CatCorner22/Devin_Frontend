@@ -1,9 +1,11 @@
 // Mockup previews. Each preview is a sandboxed frame: no scripts, no forms, no access to the Studio.
-import { deriveTokens, renderSmallBusiness, wireframeParams, type A11yProfile, type DesignParams, type FontId, type MeasuredPair, type MockupFocus, type Project, type TokenIssue } from '@refraction/core';
+import { deriveTokens, renderSmallBusiness, wireframeParams, type A11yProfile, type BriefNotes, type DesignParams, type FontId, type MeasuredPair, type MockupFocus, type MockupPage, type Project, type TokenIssue } from '@refraction/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { fontFaceCss } from './fonts';
+import { useStudio } from './store';
 
 export interface MockupOptions {
+  page?: MockupPage;
   /** Show the layout only, in gray (for Structure Steps). */
   wireframe: boolean;
   focus: MockupFocus;
@@ -11,6 +13,7 @@ export interface MockupOptions {
   still: boolean;
   /** The Overlays that the preview draws. Only the Overlays screen and the Summary pass them; the cards of a Step do not. */
   overlays?: readonly string[];
+  voice?: BriefNotes['voice'];
 }
 
 export interface MockupResult {
@@ -46,7 +49,8 @@ export function tokensFor(params: DesignParams, profile: A11yProfile): Derived {
 export function mockupHtml(project: Project, params: DesignParams, options: MockupOptions): MockupResult {
   const shown = options.wireframe ? wireframeParams(params) : params;
   const overlays = options.overlays ?? [];
-  const key = JSON.stringify([shown, project.a11y, project.content, options.focus, options.still, overlays]);
+  const voice = options.voice ?? project.brief?.voice;
+  const key = JSON.stringify([shown, project.a11y, project.content, voice, options.page, options.focus, options.still, overlays]);
   const known = built.get(key);
   if (known) {
     // Used again: move it to the young end.
@@ -57,11 +61,17 @@ export function mockupHtml(project: Project, params: DesignParams, options: Mock
   const tokens = tokensFor(shown, project.a11y);
   const fonts: FontId[] = [shown.fontHeading, shown.fontBody];
   if (shown.numerals === 'mono') fonts.push('jetbrains-mono');
-  const html = renderSmallBusiness({ params: shown, tokens: tokens.css, content: project.content, focus: options.focus, still: options.still, overlays, fontFaceCss: fontFaceCss(fonts), links: 'inert' });
+  const html = renderSmallBusiness({ params: shown, tokens: tokens.css, content: project.content, voice, page: options.page, focus: options.focus, still: options.still, overlays, fontFaceCss: fontFaceCss(fonts), links: 'inert' });
   const result: MockupResult = { html, issues: tokens.issues, pairs: tokens.pairs };
   built.set(key, result);
   if (built.size > BUILT_MAX) built.delete(built.keys().next().value as string);
   return result;
+}
+
+export function PreviewPageControl(): React.JSX.Element {
+  const page = useStudio((s) => s.previewPage);
+  const change = useStudio((s) => s.setPreviewPage);
+  return <><label className="inline-field"><span>Preview page</span><select value={page} onChange={(e) => change(e.target.value as MockupPage)}><option value="home">Home page</option><option value="contact">Contact page</option></select></label><details className="hint view-help"><summary>Views are not saved</summary><p>Viewing only: unpicked comparisons and the preview page are not saved Decisions. Reload returns to Home and the in-use choice.</p></details></>;
 }
 
 function useSize(): [React.RefObject<HTMLDivElement | null>, { width: number; height: number }] {
@@ -161,7 +171,7 @@ export function LargePreview({ html, width, title, replay = 0 }: LargePreviewPro
 
   return (
     <div ref={ref} className="large-preview" data-focus-inside={inside || undefined}>
-      <span className="sample-tag" aria-hidden="true">Sample website</span>
+      <span className="sample-tag" aria-hidden="true">Website preview</span>
       {scale > 0 && (
         <iframe
           key={key}

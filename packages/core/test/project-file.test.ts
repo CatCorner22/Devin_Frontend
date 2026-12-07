@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import {
-  DEFAULT_PARAMS, DIRECTIONS, SAMPLE_CONTENT, SCHEMA_VERSION, STEPS,
-  OVERLAYS, findSkin, skinParams, skinsOf, startPlain, applyDirection, createProject, findStep, keep, matchingOptionId, overlaysOf, ownedValues, parseProject, pick, setOverlay, setReason, tune,
+  DEFAULT_PARAMS, DIRECTIONS, EMPTY_BRIEF, SAMPLE_CONTENT, SCHEMA_VERSION, STEPS,
+  OVERLAYS, effectiveParams, findSkin, skinParams, skinsOf, startPlain, applyDirection, createProject, findStep, keep, matchingOptionId, overlaysOf, ownedValues, parseProject, pick, setOverlay, setReason, tune,
   type Project,
 } from '../src/index.js';
 import { fixture } from './helpers.js';
@@ -193,8 +193,14 @@ describe('saved projects: references to the Catalog are recomputed, never truste
     // A corner value above the slider's top means "fully round", so it becomes the value of that Option.
     expect(result.project.params.radius).toBe(999);
     expect(result.notes).toEqual(['5 design values in the file lay outside what the Studio can set. The Studio brought each to the nearest value that it can set, and the design changed with them.']);
-    // Every Direction, and a project picked through every Option, is within reach already: opening changes nothing.
-    for (const direction of DIRECTIONS) {
+  });
+
+  describe('every Direction and Option recipe is already within reach', () => {
+    const visited = new Set<string>();
+    afterAll(() => {
+      expect([...visited].sort()).toEqual(DIRECTIONS.flatMap((d) => STEPS.flatMap((s) => s.options.map((o) => `${d.id}/${s.id}/${o.id}`))).sort());
+    });
+    it.each(DIRECTIONS)('preserves every successive Option on $name', (direction) => {
       let project = applyDirection(createProject('P'), direction);
       expect(ok(roundTrip(project)).notes, direction.name).toEqual([]);
       for (const step of STEPS) for (const option of step.options) {
@@ -202,8 +208,9 @@ describe('saved projects: references to the Catalog are recomputed, never truste
         const back = ok(roundTrip(project));
         expect(back.notes, `${direction.name} / ${step.id} / ${option.id}`).toEqual([]);
         expect(back.project.params).toEqual(project.params);
+        visited.add(`${direction.id}/${step.id}/${option.id}`);
       }
-    }
+    });
   });
 
   it('says that an old file named a Direction it does not know, as it does for a new file (campaign 4, round 3)', () => {
@@ -313,9 +320,32 @@ describe('saved projects: files from version 1 (finding M-07)', () => {
   it('covers every Step in a fixture or in the current catalog', () => {
     // A reminder that fails when the saved shape changes without a new version: the current project's keys are fixed here.
     expect(Object.keys(createProject()).sort()).toEqual(['a11y', 'base', 'content', 'decisions', 'direction', 'name', 'params', 'schemaVersion', 'template']);
-    expect(Object.keys(DEFAULT_PARAMS)).toHaveLength(31);
-    expect(STEPS).toHaveLength(23);
+    expect(Object.keys(DEFAULT_PARAMS)).toHaveLength(35);
+    expect(STEPS).toHaveLength(28);
     expect(SCHEMA_VERSION).toBe(2);
+  });
+});
+
+describe('saved projects: Brief drafts', () => {
+  it('round-trips owner text and builder notes, including empty drafts and hostile text', () => {
+    for (const text of ['', 'Moss & Stone', '<script>alert("words")</script>', 'x'.repeat(600)]) {
+      const project = createProject();
+      project.content = { ...project.content, business: text, headline: text, footerNote: '' };
+      project.brief = { ...EMPTY_BRIEF, whatItDoes: text, audience: text, mainJob: text, voice: { tone: 'formal', length: 'detailed', stance: 'confident' }, wordsToAvoid: ['lorem ipsum', '<script>'] };
+      expect(ok(roundTrip(project)).project).toEqual(project);
+    }
+  });
+
+  it('opens older projects without Brief notes without changing their shape', () => {
+    const project = createProject();
+    expect(ok(roundTrip(project)).project).toEqual(project);
+    expect(ok(roundTrip(project)).project).not.toHaveProperty('brief');
+  });
+
+  it('refuses malformed or oversized Brief notes on import', () => {
+    for (const brief of [null, [], 'text', {}, { ...EMPTY_BRIEF, audience: 5 }, { ...EMPTY_BRIEF, mainJob: 'x'.repeat(601) }, { ...EMPTY_BRIEF, voice: { tone: 'loud', length: 'brief', stance: 'modest' } }, { ...EMPTY_BRIEF, wordsToAvoid: ['x'.repeat(41)] }, { ...EMPTY_BRIEF, wordsToAvoid: Array(31).fill('word') }]) {
+      expect(refusal({ ...createProject(), brief })).toContain('the Brief notes');
+    }
   });
 });
 
@@ -369,13 +399,14 @@ describe('saved projects: Overlays (decision D52)', () => {
 describe('saved projects: the Skin a project started in (review of 2026-11-14, finding U5-04)', () => {
   const daylight = DIRECTIONS.find((d) => d.id === 'soft-daylight')!;
   const berry = findSkin('berry')!;
-  const inBerry = (): Project => applyDirection(createProject('In a Skin'), { ...daylight, params: skinParams(daylight, berry) }, berry.id);
+  const inBerry = (): Project => applyDirection(createProject('In a Skin'), daylight, berry.id);
 
   it('records the Skin when a project starts in one, and only for a Skin that the Direction offers', () => {
     expect(skinsOf(daylight)).toContain(berry);
     const p = inBerry();
     expect(p.skin).toBe('berry');
-    expect(p.params).toEqual(skinParams(daylight, berry));
+    expect(p.params).toEqual(daylight.params);
+    expect(effectiveParams(p)).toEqual(skinParams(daylight, berry));
     // The Direction's own colors: no Skin is recorded, so a project without a Skin is stored as before.
     expect('skin' in applyDirection(createProject('Own colors'), 'soft-daylight')).toBe(false);
     // A Skin that this Direction does not offer, or that does not exist, is not recorded.
@@ -394,7 +425,8 @@ describe('saved projects: the Skin a project started in (review of 2026-11-14, f
     expect(loaded.notes).toEqual([]);
     const wrong = ok({ ...(roundTrip(inBerry()) as object), skin: 'lagoon-of-a-later-version' });
     expect('skin' in wrong.project).toBe(false);
-    expect(wrong.project.params).toEqual(skinParams(daylight, berry));
+    expect(wrong.project.params).toEqual(daylight.params);
+    expect(effectiveParams(wrong.project)).toEqual(skinParams(daylight, berry));
     expect(wrong.notes.join(' ')).toContain('The file names a Skin that this version of the Studio does not offer for this Direction. The name was left out; the colors are unchanged.');
     expect(refusal({ ...(roundTrip(inBerry()) as object), skin: 7 })).toBe('The file does not match the project format. The problem is in the part that holds the Skin.');
   });

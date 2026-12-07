@@ -27,5 +27,22 @@
 | 2026-11-14, time not recorded | "After modifying any code, run `npm test` (or `pytest`) and your typecheck/linter (`npx tsc --noEmit`). Never conclude a task until all tests pass and linter errors are resolved. If a check fails, diagnose and fix the error before finishing. Please edit code in real time as you work." | The verification rules in `CLAUDE.md` (D52) |
 | 2026-11-14, time not recorded | "Please also generate another updated version of the overall plan." and "Once you finish your work, please update the files I need to start a new session seamlessly." | `PLAN.md` version 2 (D52); the section "Start here" in `PROGRESS.md` |
 | 2026-11-14, through the plan-approval step | The owner approved the plan "close milestone M4 properly, then make the Studio useful", which named the update of decision D28 and of the stack line in `CLAUDE.md`. | D53, point 6 |
+| 2026-11-15, 12:22 and 12:23 EST | "Please fix the issue.  I would prefer to approve the red-team run" and "fix it" (about the missing reviews of pull request 4). | D55 |
+| 2026-11-16, 07:58 EST | "please fix all issues" (after the builder asked whether to split the phone-width test into one test per starting design: the plain start and each Direction). | D56 |
+| 2026-11-16, 11:15 EST | "run it" (after the builder asked whether to run the three red-team reviewers and a judge on the second isolation repair, finding ISO-09). | D57 |
+| 2026-11-17, 06:39 EST | "What features, code bases, etc. would get the overall app closer to the North Star (indistinguishable from the best, world-class human, talented coders for UI, UX, neurodivergence, etc." (a question; the builder answered with a list of gaps). | D58 |
+| 2026-11-18, 05:42 EST | "please write instructions to Lovable for that, and please have it design a transferable tool and I'll give it back to you so you can finalize" (the builder wrote the instructions; the owner then gave the instruction in the next row). | D58 |
+| 2026-11-18, 05:55 EST | "You go ahead and make the changes.  Please conduct a full review." (after the builder wrote instructions for another tool to build the North Star kit: neurodivergence rules, states, craft rules, fit checks, a blind test). | D58 |
+| 2026-11-18, 06:27 EST | "proceed" (after the builder set out its plan for the kit: a new package, the kit not yet connected to the Studio or the Fitter, three reviewers and a judge, one pull request, not merged). | D58 |
+| 2026-11-18, 12:00 EST | "I trust you.  I defer to you.  Decide for me.  Proceed." (after the builder asked for five decisions: the audit advisory against `picomatch`; hard rule 5 and the kit's records; the grade and the person-only floors; the reading of the owner's words in D58; the minor findings and a second review). | D59 |
+| 2026-11-18, 12:07 EST | "merge" (after the builder wrote that merging pull requests 5 and 6 was not among the five choices and stayed with the owner). The builder merged pull request 5 at once, and pull request 6 after CI passed on it. | D59 |
+| 2026-11-18, 12:18 EST | "please pause for now.  I am at 90% of usage (10% remaining) and I really need the hinshitsu skill pack done". The builder stopped. Nothing in this repository names that skill pack. | none |
+| 2026-11-24, 12:50 EST | "continue.  Also, I do not want to use Neon or Vercel." | D60 |
+| 2026-11-24, 12:51 EST | "Please also do research to get use closer to the North Star (indistinguishable vibe-coding for frontend UI and UX that is indistinguishable from the best human coders)." | D60 |
+| 2026-11-24, 13:42 EST | "Please complete all milestones." | D62 |
+| 2026-11-24, 13:43 EST | "Please also edit and audit your code as you work." | D62 |
+| 2026-11-24, 14:58 EST | "First, please use Hinshitsu." | D63 |
+| 2026-11-24, 16:04 EST | "Please fix all issues that Hinshitsu found and continue to complete all milestones" | D63 |
+| 2026-11-24, 16:06 EST | "1. Yes; 2. Yes; 3 start now" | D63 |
 
 **Entries with no owner statement behind them.** D8, D9, D10, D11, D15, D20, D21, D24, D25, D27, D28 (replaced by D53), D29, D30, D31, D32, D35, D36, D37. `DECISIONS.md` marks each as "Recorded" or "Pending the owner".

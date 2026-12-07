@@ -149,7 +149,7 @@ describe('Mockup: structure that the checks rely on', () => {
   });
 
   it('gives the focus ring its own color on the first screen', () => {
-    expect(SMALL_BUSINESS_CSS).toMatch(/:focus-visible \{ outline: var\(--focus-w\) solid var\(--focus\)/);
+    expect(SMALL_BUSINESS_CSS).toContain(':focus-visible { outline: var(--focus-w) var(--focus-style, solid) var(--focus);');
     expect(SMALL_BUSINESS_CSS).toMatch(/\.hero :focus-visible \{ outline-color: var\(--focus-hero\); \}/);
   });
 
@@ -175,7 +175,7 @@ describe('Mockup: structure that the checks rely on', () => {
     // When the facts sit inside the first screen, the "facts" region opens at the top.
     expect(render({ ...DEFAULT_PARAMS, emphasis: 'proof' }, { focus: 'facts' })).toContain('data-focus="top"');
     const html = render(DEFAULT_PARAMS, { focus: 'fees' });
-    expect(html).toContain('<div class="fees">');
+    expect(html).toContain('<div class="fees" id="fees">');
     expect(html.match(/<tr>/g)).toHaveLength(SAMPLE_CONTENT.fees.length);
     expect(STEPS.find((s) => s.id === 'numerals')!.focus).toBe('fees');
     expect(render(DEFAULT_PARAMS, { still: true })).toMatch(/<body[^>]*data-still/);
