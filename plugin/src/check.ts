@@ -39,7 +39,7 @@ export interface FitInput {
   /** Earlier rounds of findings, oldest first, for the repair plan. */
   earlier?: readonly (readonly Finding[])[];
 }
-export interface WidthResult { /** Why this width could not be measured, when it could not. */ stopped?: string; width: number; findings: Finding[]; changedShare: number; build: Uint8Array; reference: Uint8Array; /** The build's whole page as the browser holds it, so a change below the first screen is seen. */ source: string }
+export interface WidthResult { /** Why this width could not be measured, when it could not. */ stopped?: string; width: number; findings: Finding[]; changedShare: number; build: Uint8Array; reference: Uint8Array; /** The build's whole page as the browser holds it, so a change below the first screen is seen. */ source: string; /** A picture of the build from its top to its bottom, for a person to look at; it is taken last and nothing is measured on it. Empty when it could not be taken. */ whole: Uint8Array }
 export interface FitResult {
   findings: Finding[];
   rules: RuleRecord[];
@@ -363,7 +363,7 @@ async function open(browser: Browser, url: string, width: number, opened: Page[]
 /** What a width reports when the check could not finish there: every rule a program measures is 'not measured', with the reason. */
 function stoppedWidth(width: number, reason: string): WidthResult {
   const findings = [...KIT_RULES, ...FITTER_RULES].filter((rule) => rule.check.kind !== 'person').map((rule): Finding => at(width, { ruleId: rule.id, status: 'could-not-measure', measured: `the check stopped: ${reason}` }));
-  return { stopped: `${width} px: ${plain(reason, 200)}`, width, findings, changedShare: Number.NaN, build: new Uint8Array(), reference: new Uint8Array(), source: '' };
+  return { stopped: `${width} px: ${plain(reason, 200)}`, width, findings, changedShare: Number.NaN, build: new Uint8Array(), reference: new Uint8Array(), source: '', whole: new Uint8Array() };
 }
 
 async function measureWidth(browser: Browser, input: FitInput, width: number): Promise<WidthResult> {
@@ -434,7 +434,11 @@ async function measure(browser: Browser, input: FitInput, width: number, opened:
     const changedShare = await likeness(blank, buildShot, referenceShot);
     // A page that moved itself to another address was not the build for the whole check, so nothing measured on it counts.
     if (left()) throw new Error('the page tried to leave its own address during the check');
-    return { width, findings: [...findings.map((finding) => at(width, finding)), ...reflow], changedShare, build: buildShot, reference: referenceShot, source };
+    // Taken after every measurement, because drawing the whole page changes the window for a moment.
+    // The picture is for a person, who must see the page as a visitor gets it: the scaffolding hidden for the measuring is shown again.
+    await inPage(build, noScaffold.replace("el.style.setProperty('display', 'none', 'important')", "el.style.removeProperty('display')")).catch(() => undefined);
+    const whole = await build.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide', timeout: 10_000 }).catch(() => new Uint8Array());
+    return { width, findings: [...findings.map((finding) => at(width, finding)), ...reflow], changedShare, build: buildShot, reference: referenceShot, source, whole };
   }
 }
 
