@@ -23,10 +23,11 @@ This guide takes one real project through both halves of Refraction: the eye exa
 | 9 | Answer the sheet's three questions in writing, from the pictures | Your judgment, before any figure | A picture cannot show how a page behaves; step 10 covers that |
 | 10 | Run the `--reveal` command that step 8 printed; then open both builds, use them with the keyboard, and note whether your answer changes | The key and the measured figures | The control was never given your design, so it differs from the reference by construction |
 | 11 | Repeat 4 to 10 for `contact` | | |
+| 12 | `/fit-judge new judgment.json`; fill the sheet in an editor while you make three passes over the build (as a newcomer, by keyboard only, and trying to break it); then `/fit-judge score judgment.json` | A score out of 100 from your own 42 marks, the open blockers, and what the sheet still lacks | The score is arithmetic on one person's marks. A blocker you mark S4 overrides it. Many criteria (undo, sessions, settings) do not apply to a two-page site: mark them "n/a" with the reason |
 
 ## What to send back
 
-Your written answers, the two receipts, and every place where a step confused you or the tool was wrong. Each becomes a row in `redteam/FINDINGS.md` and is repaired before M8 closes.
+Your written answers, the filled judging sheet, the two receipts, and every place where a step confused you or the tool was wrong. Each becomes a row in `redteam/FINDINGS.md` and is repaired before M8 closes.
 
 ## What this trial does not show
 

@@ -16,11 +16,13 @@ export * from './data/walks.js';
 export * from './data/placeholders.js';
 export * from './data/brief.js';
 export * from './data/catalog.js';
+export * from './data/rubric.js';
 export * from './logic/designId.js';
 export * from './logic/judge.js';
 export * from './logic/pixels.js';
 export * from './logic/duels.js';
 export * from './logic/blindTest.js';
+export * from './logic/rubric.js';
 
 /** Every rule of the kit. */
 export const KIT_RULES: readonly RuleRecord[] = [...NEURO_RULES, ...STATE_RULES, ...CRAFT_RULES, ...TELL_RULES, ...FIT_RULES, ...DEPLOYMENT_FLOORS.map((entry) => entry.rule)];
