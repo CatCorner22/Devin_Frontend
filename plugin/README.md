@@ -9,6 +9,7 @@ fitting: it has Claude build one screen from the Prescription, then measures the
 | `/fit-check` | A program draws the build and the reference page at 375, 768 and 1280 pixels wide and measures the build. |
 | `/fit-repair` | Claude repairs what was measured, smallest thing first. The budget is three rounds. |
 | `/fit-compare` | A program measures two builds of one screen, one made from the Prescription and one made without it, and hides which is which until you have judged them. |
+| `/fit-judge` | Hands out a judging sheet of 42 criteria that a person marks from 0 to 3 with evidence, and counts a filled sheet. It measures nothing; an open blocker overrides the count. |
 
 ## What `/fit-check` measures
 
