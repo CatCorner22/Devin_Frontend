@@ -258,10 +258,14 @@ const longWordsInPage = (word: string): { where: string; how: string }[] | null 
   const parts = [...document.querySelectorAll<HTMLElement>(kinds)]
     .filter((el) => el.getClientRects().length > 0 && ([...el.childNodes].some((node) => node.nodeType === 3 && (node.textContent ?? '').trim() !== '') || ((el.textContent ?? '').trim() !== '' && el.querySelector(kinds) === null))).slice(0, 300);
   for (const el of parts) {
+    // The word goes after the part's last words, inside whatever mark holds them, so that a mark that cuts its words off is measured too.
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let last: Node | null = null;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) if ((node.textContent ?? '').trim() !== '' && node.parentElement?.closest(kinds) === el) last = node;
     // Sideways, any part that does not show what runs over; downwards, only one that hides it (a part that scrolls downwards may grow).
     const around: HTMLElement[] = [];
     const short: HTMLElement[] = [];
-    for (let at: HTMLElement | null = el; at && at !== root; at = at.parentElement) {
+    for (let at: HTMLElement | null = last?.parentElement ?? el; at && at !== root; at = at.parentElement) {
       const style = getComputedStyle(at);
       if (style.overflowX !== 'visible') around.push(at);
       if (style.overflowY === 'hidden' || style.overflowY === 'clip') short.push(at);
@@ -270,7 +274,8 @@ const longWordsInPage = (word: string): { where: string; how: string }[] | null 
     const beforeDown = short.map((at) => at.scrollHeight - at.clientHeight);
     const where = `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim();
     const added = document.createTextNode(` ${word}`);
-    el.append(added);
+    if (last?.parentNode) last.parentNode.insertBefore(added, last.nextSibling);
+    else el.append(added);
     const cut = around.some((at, i) => at.scrollWidth - at.clientWidth > Math.max(before[i]!, 0) + 1) || short.some((at, i) => at.scrollHeight - at.clientHeight > Math.max(beforeDown[i]!, 0) + 1);
     if (sideways()) broken.push({ where, how: 'the page scrolls sideways' });
     else if (cut) broken.push({ where, how: 'the part, or one around it, cuts the words off or scrolls sideways inside itself' });
