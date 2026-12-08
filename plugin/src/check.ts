@@ -253,16 +253,25 @@ const longWordsInPage = (word: string): { where: string; how: string }[] | null 
   const sideways = (): boolean => root.scrollWidth > root.clientWidth + 1;
   if (sideways()) return null;
   const broken: { where: string; how: string }[] = [];
-  const parts = [...document.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6, a, button, label, p, li, th, td, dt, dd, legend, summary, figcaption')]
-    .filter((el) => el.getClientRects().length > 0 && [...el.childNodes].some((node) => node.nodeType === 3 && (node.textContent ?? '').trim() !== '')).slice(0, 300);
+  const kinds = 'h1, h2, h3, h4, h5, h6, a, button, label, p, li, th, td, dt, dd, legend, summary, figcaption';
+  // A part counts when it holds words of its own, or when all its words sit in marks inside it (a headline that is emphasized whole).
+  const parts = [...document.querySelectorAll<HTMLElement>(kinds)]
+    .filter((el) => el.getClientRects().length > 0 && ([...el.childNodes].some((node) => node.nodeType === 3 && (node.textContent ?? '').trim() !== '') || ((el.textContent ?? '').trim() !== '' && el.querySelector(kinds) === null))).slice(0, 300);
   for (const el of parts) {
+    // Sideways, any part that does not show what runs over; downwards, only one that hides it (a part that scrolls downwards may grow).
     const around: HTMLElement[] = [];
-    for (let at: HTMLElement | null = el; at && at !== root; at = at.parentElement) if (getComputedStyle(at).overflowX !== 'visible') around.push(at);
+    const short: HTMLElement[] = [];
+    for (let at: HTMLElement | null = el; at && at !== root; at = at.parentElement) {
+      const style = getComputedStyle(at);
+      if (style.overflowX !== 'visible') around.push(at);
+      if (style.overflowY === 'hidden' || style.overflowY === 'clip') short.push(at);
+    }
     const before = around.map((at) => at.scrollWidth - at.clientWidth);
+    const beforeDown = short.map((at) => at.scrollHeight - at.clientHeight);
     const where = `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim();
     const added = document.createTextNode(` ${word}`);
     el.append(added);
-    const cut = around.some((at, i) => at.scrollWidth - at.clientWidth > Math.max(before[i]!, 0) + 1);
+    const cut = around.some((at, i) => at.scrollWidth - at.clientWidth > Math.max(before[i]!, 0) + 1) || short.some((at, i) => at.scrollHeight - at.clientHeight > Math.max(beforeDown[i]!, 0) + 1);
     if (sideways()) broken.push({ where, how: 'the page scrolls sideways' });
     else if (cut) broken.push({ where, how: 'the part, or one around it, cuts the words off or scrolls sideways inside itself' });
     added.remove();
