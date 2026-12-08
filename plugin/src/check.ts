@@ -271,10 +271,12 @@ const longWordsInPage = (word: string): { where: string; how: string }[] | null 
       return roomy(words.getClientRects()) && (!mark || mark.length === 0 || roomy(mark));
     };
     for (let node = walker.nextNode(); node; node = walker.nextNode()) if ((node.textContent ?? '').trim() !== '' && node.parentElement?.closest(kinds) === el && drawn(node)) last = node;
+    // A part that draws none of its words (a button that shows only its icon at this width) holds no words to lengthen.
+    if (last === null) continue;
     // Sideways, any part that does not show what runs over; downwards, only one that hides it (a part that scrolls downwards may grow).
     const around: HTMLElement[] = [];
     const short: HTMLElement[] = [];
-    for (let at: HTMLElement | null = last?.parentElement ?? el; at && at !== root; at = at.parentElement) {
+    for (let at: HTMLElement | null = last.parentElement ?? el; at && at !== root; at = at.parentElement) {
       const style = getComputedStyle(at);
       if (style.overflowX !== 'visible') around.push(at);
       if (style.overflowY === 'hidden' || style.overflowY === 'clip') short.push(at);
@@ -283,8 +285,7 @@ const longWordsInPage = (word: string): { where: string; how: string }[] | null 
     const beforeDown = short.map((at) => at.scrollHeight - at.clientHeight);
     const where = `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim();
     const added = document.createTextNode(` ${word}`);
-    if (last?.parentNode) last.parentNode.insertBefore(added, last.nextSibling);
-    else el.append(added);
+    last.parentNode?.insertBefore(added, last.nextSibling);
     const cut = around.some((at, i) => at.scrollWidth - at.clientWidth > Math.max(before[i]!, 0) + 1) || short.some((at, i) => at.scrollHeight - at.clientHeight > Math.max(beforeDown[i]!, 0) + 1);
     if (sideways()) broken.push({ where, how: 'the page scrolls sideways' });
     else if (cut) broken.push({ where, how: 'the part, or one around it, cuts the words off or scrolls sideways inside itself' });
