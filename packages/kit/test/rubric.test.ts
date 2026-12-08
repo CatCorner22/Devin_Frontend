@@ -45,6 +45,14 @@ describe('the judging sheet: the count', () => {
     // The same with one C criterion at 2: 84.33, shown as 84.3, in the lower band.
     expect(rubricScore(sheet((id) => (id === 'C1' ? 2 : id.startsWith('D') ? 1 : id.startsWith('E') ? 0 : 3)))).toMatchObject({ score: 84.3, band: 'scheduled-fixes' });
   });
+  it('puts a sheet worth exactly 85, 70 or 50 in the upper band, though thirds do not add up exactly in a program', () => {
+    // A at 2 (26.67), E at 2 (3.33), the rest at 3 (55): 85.
+    expect(rubricScore(sheet((id) => (/^[AE]/.test(id) ? 2 : 3)))).toMatchObject({ score: 85, band: 'polish-only' });
+    // A at 3 (40), B at 3 (20), C at 0, D at 1 (5), E at 3 (5): 70.
+    expect(rubricScore(sheet((id) => (id.startsWith('C') ? 0 : id.startsWith('D') ? 1 : 3)))).toMatchObject({ score: 70, band: 'scheduled-fixes' });
+    // A at 2 (26.67), B at 2 (13.33), C at 1 (6.67), D at 0, E at 2 (3.33): 50.
+    expect(rubricScore(sheet((id) => (id.startsWith('C') ? 1 : id.startsWith('D') ? 0 : 2)))).toMatchObject({ score: 50, band: 'material-risk' });
+  });
   it('leaves an "n/a" out of its section\'s average, and shares the weight of a section in which nothing applies', () => {
     expect(rubricScore(sheet((id) => (id === 'A1' ? 'n/a' : 3))).score).toBe(100);
     const noE = rubricScore(sheet((id) => (id.startsWith('E') ? 'n/a' : id.startsWith('A') ? 0 : 3)));
@@ -108,6 +116,10 @@ describe('the judging sheet: the count', () => {
     const b = sheet((id) => (id === 'A1' ? 1 : id === 'A2' ? 3 : id === 'A3' ? 0 : 3));
     expect(rubricGaps(a, b)).toEqual([{ id: 'A1', first: 3, second: 1 }, { id: 'A3', first: 'n/a', second: 0 }]);
     expect(rubricGaps(a, a)).toEqual([]);
+    // An entry the count refuses is not a judgment yet, so it is not a disagreement either.
+    const noReason = sheet(() => 3, {}, (e) => (e.id === 'A1' ? { id: 'A1', mark: 'n/a' } : e.id === 'A2' ? { id: 'A2', mark: 0 } : e));
+    expect(rubricGaps(sheet(() => 3), noReason)).toEqual([]);
+    expect(rubricGaps(noReason, sheet(() => 3))).toEqual([]);
     expect(rubricGaps(null, b)).toEqual([]);
   });
 });

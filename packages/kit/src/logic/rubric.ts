@@ -64,14 +64,12 @@ export function blankRubricSheet(): { auditor: string; flow: string; passes: Rec
   };
 }
 
-export function rubricScore(given: unknown): RubricResult {
-  const sheet = (typeof given === 'object' && given !== null ? given : {}) as Partial<RubricSheet>;
+/** The entries of a sheet that are whole (a known criterion, once, with a mark and its evidence or reason), and what is wrong with the others. */
+function wholeMarks(sheet: Partial<RubricSheet>): { marks: Map<string, RubricEntry>; faults: { id: string; fault: string }[] } {
   const entries: unknown[] = Array.isArray(sheet.entries) ? sheet.entries : [];
   const faults: { id: string; fault: string }[] = [];
   const marks = new Map<string, RubricEntry>();
   const known = new Set(RUBRIC_CRITERIA.map((c) => c.id));
-  if (!text(sheet.auditor)) faults.push({ id: 'sheet', fault: 'The sheet does not name who judged.' });
-  if (!text(sheet.flow)) faults.push({ id: 'sheet', fault: 'The sheet does not name the flow that was judged.' });
   for (const raw of entries) {
     const e = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<RubricEntry>;
     const id = typeof e.id === 'string' ? e.id : '(no id)';
@@ -85,6 +83,15 @@ export function rubricScore(given: unknown): RubricResult {
     if (e.severity && (e.mark === 3 || e.mark === 'n/a')) { faults.push({ id, fault: 'A criterion that is fully met or does not apply cannot carry a fault.' }); continue; }
     marks.set(id, e as RubricEntry);
   }
+  return { marks, faults };
+}
+
+const asSheet = (given: unknown): Partial<RubricSheet> => (typeof given === 'object' && given !== null ? given : {}) as Partial<RubricSheet>;
+
+export function rubricScore(given: unknown): RubricResult {
+  const sheet = asSheet(given);
+  const { marks, faults: entryFaults } = wholeMarks(sheet);
+  const faults = [...(text(sheet.auditor) ? [] : [{ id: 'sheet', fault: 'The sheet does not name who judged.' }]), ...(text(sheet.flow) ? [] : [{ id: 'sheet', fault: 'The sheet does not name the flow that was judged.' }]), ...entryFaults];
   const faulty = new Set(faults.map((f) => f.id));
   const missing = RUBRIC_CRITERIA.map((c) => c.id).filter((id) => !marks.has(id) && !faulty.has(id));
   const complete = missing.length === 0 && faults.length === 0;
@@ -96,7 +103,9 @@ export function rubricScore(given: unknown): RubricResult {
   // A section in which nothing applies has no average. Its weight is shared among the others, and the statement says so.
   const counted = sections.filter((s) => s.average !== null);
   const weight = counted.reduce((sum, s) => sum + s.weight, 0);
-  const raw = complete && weight > 0 ? (counted.reduce((sum, s) => sum + ((s.average ?? 0) / 3) * s.weight, 0) / weight) * 100 : null;
+  // Thirds do not add up exactly in binary: a sheet worth 85 would count as 84.99999999999999 and fall a band. Six decimal
+  // places are far finer than any step the marks can make, so rounding there restores the exact figure.
+  const raw = complete && weight > 0 ? Math.round((counted.reduce((sum, s) => sum + ((s.average ?? 0) / 3) * s.weight, 0) / weight) * 100 * 1e6) / 1e6 : null;
   const blockers = [...marks.values()].filter((e) => e.severity === 'S4' && e.fixed !== true).map((e) => e.id);
   const own = raw === null ? null : bandOf(raw);
   const capped = blockers.length > 0 && (own === 'polish-only' || own === 'scheduled-fixes');
@@ -121,9 +130,10 @@ export function rubricScore(given: unknown): RubricResult {
   return { complete, missing, faults, sections, score: raw === null ? null : Math.round(raw * 10) / 10, band, blockers, capped, passesOpen, hostileOpen, hostileBroke, statement: parts.join(' ') };
 }
 
-/** The criteria on which two auditors' marks lie 2 or more apart, or where one says "n/a" and the other does not. The rubric asks them to reconcile these. */
+/** The criteria, whole on both sheets, on which two auditors' marks lie 2 or more apart, or where one says "n/a" and the other does not. The rubric asks them to reconcile these. */
 export function rubricGaps(first: unknown, second: unknown): { id: string; first: RubricMark; second: RubricMark }[] {
-  const read = (sheet: unknown): Map<string, RubricMark> => new Map(((typeof sheet === 'object' && sheet !== null && Array.isArray((sheet as RubricSheet).entries) ? (sheet as RubricSheet).entries : []) as RubricEntry[]).filter((e) => typeof e === 'object' && e !== null && (e.mark === 'n/a' || [0, 1, 2, 3].includes(e.mark))).map((e) => [e.id, e.mark]));
+  // Only whole entries are compared: one that the count refuses (no evidence, no reason, marked twice) is not a judgment yet.
+  const read = (sheet: unknown): Map<string, RubricMark> => new Map([...wholeMarks(asSheet(sheet)).marks].map(([id, e]) => [id, e.mark]));
   const a = read(first);
   const b = read(second);
   return RUBRIC_CRITERIA.flatMap((c) => {
