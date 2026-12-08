@@ -187,7 +187,7 @@ body {
   font-family: var(--font-body); font-size: var(--text-base); line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; font-kerning: normal; font-optical-sizing: auto;
   /* A word that is wider than its line breaks instead of pushing the page wider than the screen. */
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 ::selection { background: var(--selection); }
 h1, h2, h3 {
