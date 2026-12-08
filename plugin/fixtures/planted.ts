@@ -35,6 +35,7 @@ export const PLANTED: readonly Planted[] = [
   { name: 'words that cannot break, so a long word widens the page', ruleId: 'fit-long-words', plant: style('body, body * { overflow-wrap: normal !important; word-break: normal !important; }') },
   { name: 'a heading of fixed height that hides a second line', ruleId: 'fit-long-words', plant: style('h2 { height: 1.3em !important; overflow: hidden !important; }') },
   { name: 'a one-line heading whose words all sit in a mark', ruleId: 'fit-long-words', plant: afterMain('<h2><em style="display: inline-block; white-space: nowrap; overflow: hidden; max-width: 10rem">Opening hours</em></h2>') },
+  { name: 'a one-line heading that ends in words that are not drawn', ruleId: 'fit-long-words', plant: afterMain('<h2 style="white-space: nowrap; overflow: hidden; width: 10rem">Opening hours<span style="display: none"> today</span></h2>') },
   { name: 'a focus ring drawn as a shadow, which forced colors remove', ruleId: 'fit-forced-colors-focus', plant: style(':focus-visible { outline: none !important; box-shadow: 0 0 0 3px currentColor !important; }') },
   // Warnings.
   { name: 'placeholder words', ruleId: 'tell-placeholder-copy', plant: afterMain('<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>') },
