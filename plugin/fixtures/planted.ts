@@ -32,7 +32,10 @@ export const PLANTED: readonly Planted[] = [
   { name: 'text too small', ruleId: 'neuro-text-size', plant: style('main p { font-size: 10px !important; }') },
   { name: 'a slow transition', ruleId: 'craft-short-transitions', plant: style('.btn { transition: background-color 2s linear !important; }') },
   { name: 'a stretched picture', ruleId: 'craft-picture-not-stretched', plant: afterMain('<img alt="A red dot" src="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'100\'%3E%3Ccircle cx=\'50\' cy=\'50\' r=\'40\' fill=\'%23c00\'/%3E%3C/svg%3E" width="300" height="60" style="width: 300px; height: 60px">') },
+  { name: 'words that cannot break, so a long word widens the page', ruleId: 'fit-long-words', plant: style('body, body * { overflow-wrap: normal !important; word-break: normal !important; }') },
+  { name: 'a focus ring drawn as a shadow, which forced colors remove', ruleId: 'fit-forced-colors-focus', plant: style(':focus-visible { outline: none !important; box-shadow: 0 0 0 3px currentColor !important; }') },
   // Warnings.
   { name: 'placeholder words', ruleId: 'tell-placeholder-copy', plant: afterMain('<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>') },
   { name: 'an emoji used as an icon', ruleId: 'tell-emoji-icons', plant: afterMain('<p><button type="button" class="btn">🚀 Start</button></p>') },
+  { name: 'a spacing from outside the design', ruleId: 'fit-spacing', plant: style('.lede { padding-left: 13px !important; }') },
 ];

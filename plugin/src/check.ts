@@ -241,6 +241,106 @@ async function focusOnScreen(page: Page): Promise<Finding[]> {
   return off.length > 0 ? off.slice(0, 10).map(({ where }) => ({ ruleId: 'fit-focus-on-screen', status: 'fails' as const, where, measured: 'this part takes the keyboard focus and is then outside the window, where no scrolling brings it, or has no size', required: 'in the window while it has the focus', fix: 'Put the part on the page, at least while it has the focus, or take it out of the keyboard order if it is not meant to be used.' })) : [{ ruleId: 'fit-focus-on-screen', status: 'holds' }];
 }
 
+/** The word the long-word check adds: a real one of 42 letters, so the check asks nothing that a translation could not. */
+const LONG_WORD = 'Donaudampfschifffahrtsgesellschaftskapitän';
+/**
+ * Adds one very long word to each part that holds words, measures, and takes the word out again before the next part.
+ * A part is reported when the page then scrolls sideways, or when the part or one around it then cuts off what it holds.
+ * `null`: the page scrolls sideways before any word is added, so nothing could be told apart.
+ */
+const longWordsInPage = (word: string): { where: string; how: string }[] | null => {
+  const root = document.documentElement;
+  const sideways = (): boolean => root.scrollWidth > root.clientWidth + 1;
+  if (sideways()) return null;
+  const broken: { where: string; how: string }[] = [];
+  const parts = [...document.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6, a, button, label, p, li, th, td, dt, dd, legend, summary, figcaption')]
+    .filter((el) => el.getClientRects().length > 0 && [...el.childNodes].some((node) => node.nodeType === 3 && (node.textContent ?? '').trim() !== '')).slice(0, 300);
+  for (const el of parts) {
+    const around: HTMLElement[] = [];
+    for (let at: HTMLElement | null = el; at && at !== root; at = at.parentElement) if (getComputedStyle(at).overflowX !== 'visible') around.push(at);
+    const before = around.map((at) => at.scrollWidth - at.clientWidth);
+    const where = `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim();
+    const added = document.createTextNode(` ${word}`);
+    el.append(added);
+    const cut = around.some((at, i) => at.scrollWidth - at.clientWidth > Math.max(before[i]!, 0) + 1);
+    if (sideways()) broken.push({ where, how: 'the page scrolls sideways' });
+    else if (cut) broken.push({ where, how: 'the part, or one around it, cuts the words off or scrolls sideways inside itself' });
+    added.remove();
+  }
+  return broken;
+};
+/**
+ * A part that breaks on the reference page too is left out: there the design keeps it on one line on purpose (a telephone
+ * number, a price), and the build only does as it was told.
+ */
+async function longWords(build: Page, reference: Page): Promise<Finding[]> {
+  const ruleId = 'fit-long-words';
+  const ask = async (page: Page): Promise<{ where: string; how: string }[] | null> => (await inPage(page, `(${String(longWordsInPage)})(${JSON.stringify(LONG_WORD)})`)) as { where: string; how: string }[] | null;
+  try {
+    const built = await ask(build);
+    if (built === null) return [{ ruleId, status: 'could-not-measure', measured: 'the page scrolls sideways before any word is added, so the long word could not be told apart' }];
+    const design = new Set(((await ask(reference)) ?? []).map((part) => part.where));
+    const own = built.filter((part) => !design.has(part.where));
+    return own.length > 0 ? own.slice(0, 10).map(({ where, how }) => ({ ruleId, status: 'fails' as const, where, measured: `with a word of ${LONG_WORD.length} letters added to this part, ${how}`, required: 'the word breaks onto the next line', fix: 'Let long words break (overflow-wrap: anywhere) and let this part shrink (min-width: 0 inside a row or grid); do not keep it on one line.' })) : [{ ruleId, status: 'holds' }];
+  } catch (error) {
+    return [{ ruleId, status: 'could-not-measure', measured: `the check stopped: ${error instanceof Error ? firstLine(error.message) : 'unknown error'}` }];
+  }
+}
+
+/** Every part that can take the keyboard focus is given it in turn; one that then shows no outline is named. Run while the browser forces the system's colors. */
+const noOutlineInPage = (): string[] => {
+  const bare: string[] = [];
+  for (const el of document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]')) {
+    if (el.tabIndex < 0 || (el as HTMLButtonElement).disabled || el.getAttribute('type') === 'hidden') continue;
+    if (el.getClientRects().length === 0 || getComputedStyle(el).visibility !== 'visible') continue;
+    el.focus({ preventScroll: true });
+    if (document.activeElement !== el) continue;
+    const style = getComputedStyle(el);
+    if (style.outlineStyle === 'none' || parseFloat(style.outlineWidth) < 1) bare.push(`${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim());
+  }
+  (document.activeElement as HTMLElement | null)?.blur?.();
+  return bare;
+};
+async function forcedColorsFocus(page: Page): Promise<Finding[]> {
+  const ruleId = 'fit-forced-colors-focus';
+  try {
+    await page.emulateMedia({ forcedColors: 'active' });
+    const bare = (await inPage(page, `(${String(noOutlineInPage)})()`)) as string[];
+    return bare.length > 0 ? bare.slice(0, 10).map((where) => ({ ruleId, status: 'fails' as const, where, measured: 'with the system\'s colors forced, this part shows no outline while it has the keyboard focus', required: 'an outline at least 1 px wide', fix: 'Draw the focus ring as an outline. A shadow or a background color is not drawn when the system forces its colors.' })) : [{ ruleId, status: 'holds' }];
+  } catch (error) {
+    return [{ ruleId, status: 'could-not-measure', measured: `the check stopped: ${error instanceof Error ? firstLine(error.message) : 'unknown error'}` }];
+  } finally {
+    await page.emulateMedia({ forcedColors: 'none' }).catch(() => undefined);
+  }
+}
+
+/** Every inner margin, outer margin above and below, and gap that the page draws, in pixels to one decimal place, with one part that has it. */
+const spacingInPage = (): [string, string][] => {
+  const seen = new Map<string, string>();
+  for (const el of document.querySelectorAll<HTMLElement>('body, body *')) {
+    if (el.getClientRects().length === 0) continue;
+    const style = getComputedStyle(el);
+    for (const side of ['padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'margin-top', 'margin-bottom', 'row-gap', 'column-gap']) {
+      const size = parseFloat(style.getPropertyValue(side));
+      if (!(size > 0)) continue;
+      const key = String(Math.round(size * 10) / 10);
+      if (!seen.has(key)) seen.set(key, `${el.tagName.toLowerCase()} ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)}`.trim() + ` (${side})`);
+    }
+  }
+  return [...seen];
+};
+/** Margins to the left and right are left out: a part centered with `margin: auto` has a margin of whatever is left over. */
+async function spacingFit(build: Page, reference: Page): Promise<Finding[]> {
+  const ruleId = 'fit-spacing';
+  try {
+    const design = ((await inPage(reference, `(${String(spacingInPage)})()`)) as [string, string][]).map(([size]) => Number(size));
+    const foreign = ((await inPage(build, `(${String(spacingInPage)})()`)) as [string, string][]).filter(([size]) => !design.some((own) => Math.abs(own - Number(size)) <= 0.5));
+    return foreign.length > 0 ? foreign.slice(0, 10).map(([size, where]) => ({ ruleId, status: 'fails' as const, where, measured: `a spacing of ${size} px, which the reference page uses nowhere at this width`, required: 'a spacing of the design', fix: 'Use one of the spacing tokens (--space-...) of tokens.css.' })) : [{ ruleId, status: 'holds' }];
+  } catch (error) {
+    return [{ ruleId, status: 'could-not-measure', measured: `the check stopped: ${error instanceof Error ? firstLine(error.message) : 'unknown error'}` }];
+  }
+}
+
 /** Reads the page's viewport line, the line in the head that tells a phone how wide to draw the page. */
 async function viewportLine(page: Page): Promise<Finding[]> {
   // The browser uses the last viewport line of the page that has a content. It parts the line at commas and spaces, not at
@@ -414,6 +514,10 @@ async function measure(browser: Browser, input: FitInput, width: number, opened:
     findings.push(...await viewportLine(build));
     findings.push(...await ownAddress(build, asked));
     findings.push(...await focusOnScreen(build));
+    findings.push(...await forcedColorsFocus(build));
+    findings.push(...await spacingFit(build, reference));
+    // Last of the measurements on the pages as written: it adds a word to each part and takes it out again.
+    findings.push(...await longWords(build, reference));
     const hasWindow = await inPage(build, `document.querySelector('dialog, [role="dialog"], [role="alertdialog"], [aria-haspopup="dialog"]') !== null`) === true;
     const hasTabs = await inPage(build, `document.querySelector('[role="tablist"], [role="tab"]') !== null`) === true;
     for (const rule of WALK_RULES) {
