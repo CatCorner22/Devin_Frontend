@@ -262,8 +262,15 @@ const longWordsInPage = (word: string): { where: string; how: string }[] | null 
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let last: Node | null = null;
     // Words that are not drawn (display: none, or a 1 px box for screen readers) are passed over: a word added there takes no room.
-    const drawn = (at: HTMLElement | null): boolean => at !== null && [...at.getClientRects()].some((box) => box.width > 1 && box.height > 1);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) if ((node.textContent ?? '').trim() !== '' && node.parentElement?.closest(kinds) === el && drawn(node.parentElement)) last = node;
+    // The words themselves must take room, and so must the mark around them, unless that mark has no box of its own (display: contents).
+    const roomy = (boxes: DOMRectList): boolean => [...boxes].some((box) => box.width > 1 && box.height > 1);
+    const drawn = (node: Node): boolean => {
+      const words = document.createRange();
+      words.selectNodeContents(node);
+      const mark = node.parentElement?.getClientRects();
+      return roomy(words.getClientRects()) && (!mark || mark.length === 0 || roomy(mark));
+    };
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) if ((node.textContent ?? '').trim() !== '' && node.parentElement?.closest(kinds) === el && drawn(node)) last = node;
     // Sideways, any part that does not show what runs over; downwards, only one that hides it (a part that scrolls downwards may grow).
     const around: HTMLElement[] = [];
     const short: HTMLElement[] = [];
