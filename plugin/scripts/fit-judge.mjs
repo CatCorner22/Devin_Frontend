@@ -12,6 +12,9 @@ const words = process.argv.slice(2);
 const args = Object.fromEntries(words.reduce((pairs, word, i, all) => (word.startsWith('--') ? [...pairs, [word.slice(2), all[i + 1] ?? '']] : pairs), []));
 const stop = (message) => { console.error(message); process.exit(2); };
 const named = (value) => typeof value === 'string' && value !== '' && !value.startsWith('--');
+// Every word is a known flag or the value of one. A mistyped flag stops the command; it is never passed over in silence.
+const FLAGS = ['--new', '--score', '--second'];
+if (words.some((word, i) => (i % 2 === 0 ? !FLAGS.includes(word) || words.indexOf(word) !== i : word.startsWith('--'))) || words.length % 2 !== 0) stop(USE);
 if (named(args.new) === named(args.score) || (args.second !== undefined && (!named(args.second) || !named(args.score)))) stop(USE);
 // Line breaks of the command's own text are kept; every other control character, wherever it comes from, becomes a space.
 const shown = (text) => String(text).split('\n').map((line) => line.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, ' ')).join('\n');

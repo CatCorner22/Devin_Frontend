@@ -66,6 +66,6 @@ describe('the fit-judge command', () => {
     const bad = await judge(['--score', join(dir, 'bad.json')]);
     expect(bad.code).toBe(2);
     expect(bad.out).toMatch(/is not valid JSON/);
-    for (const args of [[], ['--new'], ['--score'], ['--new', 'a.json', '--score', 'b.json'], ['--new', 'a.json', '--second', 'b.json']]) { const r = await judge(args); expect(r.code, args.join(' ')).toBe(2); expect(r.out).toMatch(/^Use: /); }
+    for (const args of [[], ['--new'], ['--score'], ['--new', 'a.json', '--score', 'b.json'], ['--new', 'a.json', '--second', 'b.json'], ['--score', 'a.json', '--secnd', 'b.json'], ['--score', 'a.json', 'b.json'], ['--score', 'a.json', '--score', 'b.json'], ['a.json', '--score', 'b.json']]) { const r = await judge(args); expect(r.code, args.join(' ')).toBe(2); expect(r.out).toMatch(/^Use: /); }
   });
 });
