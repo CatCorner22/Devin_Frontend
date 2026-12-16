@@ -77,7 +77,7 @@ export const NOTICES: readonly Notice[] = [
   },
   {
     name: 'JetBrains Mono (@fontsource-variable/jetbrains-mono)',
-    version: '5.3.0',
+    version: '5.3.1',
     kind: 'font',
     license: 'OFL-1.1',
     copyright: ['Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)'],
@@ -143,7 +143,7 @@ export const NOTICES: readonly Notice[] = [
   },
   {
     name: 'Space Grotesk (@fontsource-variable/space-grotesk)',
-    version: '5.3.1',
+    version: '5.3.0',
     kind: 'font',
     license: 'OFL-1.1',
     copyright: ['Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)'],
