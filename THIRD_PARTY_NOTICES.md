@@ -108,7 +108,7 @@ This file records each declaration. It does not judge whether the Studio's use o
 
 ### JetBrains Mono
 
-- **Package:** `@fontsource-variable/jetbrains-mono`, version `5.3.0`
+- **Package:** `@fontsource-variable/jetbrains-mono`, version `5.3.1`
 - **Licence:** SIL Open Font License 1.1 (`OFL-1.1`), as the package's `package.json` and `LICENSE` file state
 - **Font file that ships:** `files/jetbrains-mono-latin-wght-normal.woff2`
   - Copyright notice (name record 0): `Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)`
@@ -215,7 +215,7 @@ This file records each declaration. It does not judge whether the Studio's use o
 
 ### Space Grotesk
 
-- **Package:** `@fontsource-variable/space-grotesk`, version `5.3.1`
+- **Package:** `@fontsource-variable/space-grotesk`, version `5.3.0`
 - **Licence:** SIL Open Font License 1.1 (`OFL-1.1`), as the package's `package.json` and `LICENSE` file state
 - **Font file that ships:** `files/space-grotesk-latin-wght-normal.woff2`
   - Copyright notice (name record 0): `Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)`
