@@ -131,7 +131,7 @@ export const NOTICES: readonly Notice[] = [
   },
   {
     name: 'Source Serif 4 (@fontsource-variable/source-serif-4)',
-    version: '5.3.1',
+    version: '5.3.2',
     kind: 'font',
     license: 'OFL-1.1',
     copyright: [
