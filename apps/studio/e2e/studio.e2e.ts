@@ -48,6 +48,7 @@ interface Session {
 }
 
 interface OpenOptions {
+  colorScheme?: 'light' | 'dark';
   hash?: string;
   viewport?: { width: number; height: number };
   /** Text to place in browser storage before the Studio starts, by key. */
@@ -70,7 +71,7 @@ interface OpenOptions {
 }
 
 async function open(options: OpenOptions = {}): Promise<Session> {
-  const context = await browser.newContext({ viewport: options.viewport ?? { width: 1440, height: 900 } });
+  const context = await browser.newContext({ colorScheme: options.colorScheme ?? 'light', viewport: options.viewport ?? { width: 1440, height: 900 } });
   const page = await context.newPage();
   const errors: string[] = [];
   const requests: string[] = [];
@@ -3303,8 +3304,7 @@ describe('in-project Skins', () => {
   });
 
   for (const studioLook of ['light', 'dark'] as const) it(`Skin: the active native control has no serious axe finding in ${studioLook}`, async () => {
-    const { context, page } = await open({ hash: '#summary', storage: { [LOCAL_KEY]: envelope(setSkin(initial(), 'ember')) } });
-    await page.emulateMedia({ colorScheme: studioLook });
+    const { context, page } = await open({ colorScheme: studioLook, hash: '#summary', storage: { [LOCAL_KEY]: envelope(setSkin(initial(), 'ember')) } });
     await page.getByLabel('Project Skin', { exact: true }).waitFor();
     await page.evaluate(axeSource);
     const violations = await page.evaluate(async () => {
