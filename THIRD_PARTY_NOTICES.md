@@ -93,7 +93,7 @@ This file records each declaration. It does not judge whether the Studio's use o
 
 ### Inter
 
-- **Package:** `@fontsource-variable/inter`, version `5.3.0`
+- **Package:** `@fontsource-variable/inter`, version `5.3.2`
 - **Licence:** SIL Open Font License 1.1 (`OFL-1.1`), as the package's `package.json` and `LICENSE` file state
 - **Font file that ships:** `files/inter-latin-wght-normal.woff2`
   - Copyright notice (name record 0): `Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)`
