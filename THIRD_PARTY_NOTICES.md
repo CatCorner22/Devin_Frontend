@@ -63,7 +63,7 @@ This file records each declaration. It does not judge whether the Studio's use o
 
 ### Fraunces
 
-- **Package:** `@fontsource-variable/fraunces`, version `5.3.0`
+- **Package:** `@fontsource-variable/fraunces`, version `5.3.2`
 - **Licence:** SIL Open Font License 1.1 (`OFL-1.1`), as the package's `package.json` and `LICENSE` file state
 - **Font file that ships:** `files/fraunces-latin-wght-normal.woff2`
   - Copyright notice (name record 0): `Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)`
