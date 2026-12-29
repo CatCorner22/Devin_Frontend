@@ -50,7 +50,7 @@ export const NOTICES: readonly Notice[] = [
   },
   {
     name: 'Fraunces (@fontsource-variable/fraunces)',
-    version: '5.3.0',
+    version: '5.3.2',
     kind: 'font',
     license: 'OFL-1.1',
     copyright: ['Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)'],
