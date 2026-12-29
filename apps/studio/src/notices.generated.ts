@@ -68,7 +68,7 @@ export const NOTICES: readonly Notice[] = [
   },
   {
     name: 'Inter (@fontsource-variable/inter)',
-    version: '5.3.0',
+    version: '5.3.2',
     kind: 'font',
     license: 'OFL-1.1',
     copyright: ['Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)'],
